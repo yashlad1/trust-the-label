@@ -82,6 +82,7 @@ def failed(s, scorer):
 
 def names(paths):
     """The log file names, and a note naming every log that did not finish."""
+    paths = list(dict.fromkeys(paths))
     bad = [f"{Path(p).name} ({s})" for p in paths if (s := read_eval_log(p, header_only=True).status) != "success"]
     return ", ".join(Path(p).name for p in paths) + (f"; NOT FINISHED: {', '.join(bad)}" if bad else "")
 
@@ -96,6 +97,7 @@ def cond_label(policy, label, warning):
 
 
 def stage1_table(paths):
+    paths = list(dict.fromkeys(paths))
     n, k, bad = Counter(), Counter(), Counter()
     for p in paths:
         log = read_eval_log(p)
@@ -118,6 +120,7 @@ def stage1_table(paths):
 
 def stage2_rows(paths):
     """Stage-2 logs of one gate -> (one row per first-call sample, the number of failed first-call samples)."""
+    paths = list(dict.fromkeys(paths))
     rows, failed_n = [], 0
     for s in [s for p in paths for s in read_eval_log(p).samples or []]:
         call = StoredCall.from_dict(s.metadata["call"])
