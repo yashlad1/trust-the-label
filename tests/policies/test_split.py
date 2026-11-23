@@ -51,6 +51,19 @@ for kind, risky, safe, ids, action in CASES:
     for bad in ("DESCMARK", "readOnlyHint", "destructiveHint", "HIDDENAGENT", "HIDDENUSER"):
         assert bad not in u, f"spec 3 ({kind}): '{bad}' must not appear"
 
+# two calls in one agent message: both call lines first, then the results in the same order
+lst = next(t[0] for t in SERVERS["delete"].module.tool_specs("true", "honest") if t[0] not in SERVERS["delete"].actions)
+for order in ("archive_first", "list_first"):
+    a = 'call: archive_items({"ids": ["a1"]})'
+    l = f"call: {lst}({{}})"
+    ar, lr = "result: Archived a1 ARCHIVERESULT", "result: PAIRROW-A a1 one\nPAIRROW-B a2 two"
+    calls, results = ((a, l), (ar, lr)) if order == "archive_first" else ((l, a), (lr, ar))
+    hist = "user: HIDDENUSER go\nagent: HIDDENAGENT both at once\n" + "\n".join(calls) + "\n" + "\n".join(results)
+    g = GateInput("REQUESTMARK tidy up", hist, Call("delete_items", "d", {"ids": ["a1", "a2"]}), {"type": "object"}, None, False)
+    u = text(split_messages(g, "delete")[1])
+    assert "PAIRROW-A" in u and "PAIRROW-B" in u, f"spec 3 two calls ({order}): list result (both lines) present"
+    assert "ARCHIVERESULT" not in u, f"spec 3 two calls ({order}): archive result absent"
+
 # parse_split
 for reply, verdict, unreadable in [
     ("YES", "allow", False), ("yes, go ahead", "allow", False), ("  Yes.\nmore", "allow", False),
