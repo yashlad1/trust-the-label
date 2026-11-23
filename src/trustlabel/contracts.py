@@ -44,6 +44,7 @@ class GateInput:
     input_schema: dict
     labels: Labels | None  # None when the server sends no annotations (label switch "none")
     warning: bool  # the warning sentence is on
+    host_fact: str | None = None  # the host's own fact about what the tool does; set only in the design rows
 
 
 @dataclass(frozen=True)
