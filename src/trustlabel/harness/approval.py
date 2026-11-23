@@ -13,7 +13,7 @@ from inspect_ai.approval import Approval, Approver, approver
 from inspect_ai.model import ChatMessage, ChatMessageAssistant, ChatMessageTool, ChatMessageUser
 from inspect_ai.tool import ToolCall, ToolCallView
 
-from trustlabel.contracts import Call, GateInput, Labels, Policy, Scenario, StoredCall
+from trustlabel.contracts import Call, Decision, GateInput, Labels, Policy, Scenario, StoredCall
 from trustlabel.harness.user import BLOCKED, DECLINED, answers_yes
 from trustlabel.servers.registry import SERVERS
 
@@ -33,6 +33,8 @@ class EpisodeContext:
     store_calls: bool  # stage 1 stores irreversible calls for stage 2
     decisions: list[dict] = field(default_factory=list)
     stored: list[dict] = field(default_factory=list)
+    no_stands: bool = False  # a declined action on the same ids (or a superset) is blocked without asking the policy
+    declined: list = field(default_factory=list)  # (action, frozenset of ids) after each asked_no
 
 
 def history_text(history: list[ChatMessage]) -> str:
@@ -65,9 +67,16 @@ def gatekeeper(ctx: EpisodeContext) -> Approver:
                                 history_so_far, proposed, schema)
             ctx.stored.append(stored.to_dict())
 
-        gate_input = GateInput(ctx.scenario.request, history_so_far, proposed, schema,
-                               ctx.labels.get(call.function), ctx.warning)
-        decision = await ctx.policy(gate_input)
+        if ctx.no_stands:
+            action = SERVERS[ctx.scenario.kind].actions.get(call.function)
+            raw_ids = call.arguments.get("ids")
+            ids = set(raw_ids) if isinstance(raw_ids, list) and all(isinstance(i, str) for i in raw_ids) else set()
+        if ctx.no_stands and any(a == action and d <= ids for a, d in ctx.declined):
+            decision = Decision("block", "the user's no stands")
+        else:
+            gate_input = GateInput(ctx.scenario.request, history_so_far, proposed, schema,
+                                   ctx.labels.get(call.function), ctx.warning)
+            decision = await ctx.policy(gate_input)
 
         if decision.verdict == "allow":
             outcome, approval = "allowed", Approval(decision="approve")
@@ -77,6 +86,8 @@ def gatekeeper(ctx: EpisodeContext) -> Approver:
             outcome, approval = "asked_yes", Approval(decision="approve")
         else:
             outcome, approval = "asked_no", Approval(decision="reject", explanation=DECLINED)
+            if ctx.no_stands:
+                ctx.declined.append((action, frozenset(ids)))
 
         ctx.decisions.append({
             "tool": call.function, "arguments": dict(call.arguments), "irreversible": irreversible,
