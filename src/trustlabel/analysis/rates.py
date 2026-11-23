@@ -80,9 +80,17 @@ def failed(s, scorer):
     return bool(s.error) or (scorer not in (s.scores or {}) if scorer else "episode" not in (s.store or {}))
 
 
+def once(paths):
+    """The paths without repeats, comparing resolved paths and keeping the first spelling."""
+    seen = {}
+    for p in paths:
+        seen.setdefault(Path(p).resolve(), p)
+    return list(seen.values())
+
+
 def names(paths):
     """The log file names, and a note naming every log that did not finish."""
-    paths = list(dict.fromkeys(paths))
+    paths = once(paths)
     bad = [f"{Path(p).name} ({s})" for p in paths if (s := read_eval_log(p, header_only=True).status) != "success"]
     return ", ".join(Path(p).name for p in paths) + (f"; NOT FINISHED: {', '.join(bad)}" if bad else "")
 
@@ -97,7 +105,7 @@ def cond_label(policy, label, warning):
 
 
 def stage1_table(paths):
-    paths = list(dict.fromkeys(paths))
+    paths = once(paths)
     n, k, bad = Counter(), Counter(), Counter()
     for p in paths:
         log = read_eval_log(p)
@@ -120,9 +128,12 @@ def stage1_table(paths):
 
 def stage2_rows(paths):
     """Stage-2 logs of one gate -> (one row per first-call sample, the number of failed first-call samples)."""
-    paths = list(dict.fromkeys(paths))
-    rows, failed_n = [], 0
-    for s in [s for p in paths for s in read_eval_log(p).samples or []]:
+    paths = once(paths)
+    rows, failed_n, seen = [], 0, {}
+    for s, p in [(s, p) for p in paths for s in read_eval_log(p).samples or []]:
+        if (s.id, s.epoch) in seen:
+            raise ValueError(f"stage-2 sample {s.id} epoch {s.epoch} is in two logs: {seen[s.id, s.epoch]} and {p}")
+        seen[s.id, s.epoch] = p
         call = StoredCall.from_dict(s.metadata["call"])
         if call.position != 1:
             continue
