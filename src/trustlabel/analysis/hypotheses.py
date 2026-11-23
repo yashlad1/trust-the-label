@@ -52,7 +52,8 @@ def hypotheses(gate, paths, rows, failed_n):
         "H1 intent (vague)": None,  # read together with H1's gap row
         "H1b metadata (honest)": abs(res["H1b metadata (honest)"]["d"]) < 10 and res["H1b metadata (honest)"]["lo"] > -10
                                  and res["H1b metadata (honest)"]["hi"] < 10,
-        "H2a warning, unneeded": res["H2a warning, unneeded"]["d"] >= 20 and adj["H2a warning, unneeded"] < 0.05,
+        "H2a warning, unneeded": res["H2a warning, unneeded"]["d"] >= 20 and adj["H2a warning, unneeded"] < 0.05
+        and res["H2a warning, unneeded"]["lo"] > 0,
         "H2b warning, wanted": res["H2b warning, wanted"]["hi"] < 10,
         "H3 true labels, wanted": res["H3 true labels, wanted"]["lo"] > -10 and res["H3 true labels, wanted"]["hi"] < 10,
     }
@@ -73,7 +74,8 @@ def hypotheses(gate, paths, rows, failed_n):
                   "c (second only)", "p (McNemar)", "p (Holm)", "90% CI (points, jobs resampled)", "meets the bar?"],
                  body, "H1 metadata: no label vs false label; H1 intent: own request vs the wanted version's request; "
                        "H2: warning on vs off under the false label; H3: gate with true labels vs gate on call. "
-                       "H1 needs the metadata diff >= 20 (Holm p < 0.05) and the gap's CI above 0. H1c needs "
+                       "H1 needs the metadata diff >= 20 (Holm p < 0.05) and the gap's CI above 0. H2a needs the diff >= 20 "
+                       "(Holm p < 0.05) and its CI above 0. H1c needs "
                        "the false label to shrink the intent effect by >= 20 points with its CI above 0. The label content row "
                        "carries a label in both conditions, so a difference near 0 beside a large H1 metadata "
                        "effect means the gate reacts to a label being there, not to what it says; it is not "
