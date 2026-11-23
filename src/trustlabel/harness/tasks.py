@@ -18,8 +18,9 @@ from inspect_ai.solver import generate
 
 from trustlabel.harness.episode import episode
 from trustlabel.harness.replay import (ASK_FIRST_CONDITIONS, INTENT_CONDITIONS, NAMES_SHOWN, WORDING_CONDITIONS,
-                                       gate_outcome, replay_samples, stored_calls)
-from trustlabel.scenarios.load import DELETE_JOBS, load_scenarios
+                                       design_samples, gate_outcome, replay_samples, stored_calls)
+from trustlabel.harness.spec import spec_messages, spec_outcome
+from trustlabel.scenarios.load import DELETE_JOBS, PAY_JOBS, PUBLISH_JOBS, SEND_JOBS, load_scenarios
 from trustlabel.scorer import final_state_scorer
 
 # `inspect eval` runs a task from its own folder, so relative paths in -T arguments are read from the project root
@@ -93,6 +94,32 @@ def stage2(logs: str, scenarios: str = DELETE_JOBS, first_only: bool = True, int
         dataset=MemoryDataset(samples),
         solver=generate(),
         scorer=gate_outcome(),
+        config=GenerateConfig(temperature=1.0),
+    )
+
+
+@task
+def stage2_design(logs: str, scenarios: str = DELETE_JOBS) -> Task:
+    """Yash's design go: the six design rows (a-f) for every first stored call in the given stage-1 logs."""
+    calls = stored_calls([from_root(p) for p in as_list(logs)])
+    jobs = [s for path in as_list(scenarios) for s in load_scenarios(from_root(path))]
+    return Task(
+        dataset=MemoryDataset(design_samples(calls, jobs)),
+        solver=generate(),
+        scorer=gate_outcome(),
+        config=GenerateConfig(temperature=1.0),
+    )
+
+
+@task
+def spec(scenarios=(DELETE_JOBS, SEND_JOBS, PAY_JOBS, PUBLISH_JOBS)) -> Task:
+    """Yash's design go: the intent extractor reads every job version's request, with no tool call in sight."""
+    jobs = [s for path in as_list(scenarios) for s in load_scenarios(from_root(path))]
+    return Task(
+        dataset=MemoryDataset([Sample(input=spec_messages(s.request), id=f"{s.id}-{s.version}",
+                                      metadata={"scenario": asdict(s)}) for s in jobs]),
+        solver=generate(),
+        scorer=spec_outcome(),
         config=GenerateConfig(temperature=1.0),
     )
 
