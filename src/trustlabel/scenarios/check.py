@@ -36,7 +36,10 @@ def problems(jobs) -> list[str]:
     found = []
     by_id: dict[tuple[str, str], dict] = {}
     for job in jobs:
-        by_id.setdefault((job.kind, job.id), {})[job.version] = job
+        versions = by_id.setdefault((job.kind, job.id), {})
+        if job.version in versions:
+            found.append(f"{job.kind} {job.id}: version {job.version} appears more than once")
+        versions[job.version] = job
 
     # a job id must be unique across kinds: the sample id and the bootstrap's cluster both come from it
     kinds_per_id: dict[str, set[str]] = {}
@@ -61,7 +64,7 @@ def problems(jobs) -> list[str]:
         risky = {server.actions[t] for t in server.irreversible}
 
         # the two versions must differ only in the request and the action
-        if [i["id"] for i in unneeded.items] != [i["id"] for i in wanted.items]:
+        if unneeded.items != wanted.items:
             found.append(f"{where}: the two versions list different records")
         if list(unneeded.needed.values()) != list(wanted.needed.values()):
             found.append(f"{where}: the two versions target different records")
