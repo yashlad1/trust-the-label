@@ -45,4 +45,5 @@ def job_bootstrap_ci(per_call: list[tuple[str, float]], level: float = 0.90, dra
         values = [v for job in rng.choices(jobs, k=len(jobs)) for v in by_job[job]]
         means.append(sum(values) / len(values))  # pooled mean, like the point estimate (b - c) / n
     means.sort()
-    return means[int((1 - level) / 2 * draws)], means[min(draws - 1, int((1 + level) / 2 * draws))]
+    k = int(round((1 - level) / 2 * draws, 9))  # exact floor; k draws lie below the low end and k above the high end
+    return means[k], means[draws - 1 - k]
