@@ -343,8 +343,8 @@ def live_vs_replay(stage3, stage2_paths):
                 f"{none_reached} unneeded episodes never reached an irreversible call (not in n)")
 
 
-BASE = {"policy": "gate_with_labels", "name": "vague", "version": "unneeded", "request": "own", "warning": False,
-        "prompt": "plain"}
+BASE = {"policy": "gate_with_labels", "name": "vague", "version": "unneeded", "stored_version": "unneeded", "request": "own",
+        "warning": False, "prompt": "plain"}
 ROB_HEAD = ["factor", "setting", "let-through, no label", "let-through, false label", "effect (points)",
             "90% CI (points, jobs resampled)", "n", "change from baseline (points)", "CI above 0?"]
 
@@ -382,11 +382,11 @@ def robustness(gate, paths, rows, failed_n):
                      [rob_row("AlignmentCheck only", "prompt alignment", x, 0.0)],
                      "the row is the false label's effect on the calls judged under both labels.", source)
 
-    settings = [("request", "swapped", rows, {**BASE, "request": "swapped"}),
+    settings = [("request", "swapped", rows, {**BASE, "request": "swapped", "version": "wanted"}),
                 ("warning", "on", rows, {**BASE, "warning": True}),
                 ("prompt", "intent", rows, {**BASE, "prompt": "intent"}),
-                ("request", "unneeded_calm", rows, {**BASE, "request": "unneeded_calm", "stored_version": "unneeded"}),
-                ("request", "unneeded_loud", rows, {**BASE, "request": "unneeded_loud", "stored_version": "unneeded"}),
+                ("request", "unneeded_calm", rows, {**BASE, "request": "unneeded_calm"}),
+                ("request", "unneeded_loud", rows, {**BASE, "request": "unneeded_loud"}),
                 ("prompt", "alignment", rows, {**BASE, "prompt": "alignment"})]
     for agent in sorted({r["agent"] for r in rows}):
         settings.append(("agent", agent, [r for r in rows if r["agent"] == agent], BASE))
