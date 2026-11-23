@@ -27,7 +27,7 @@ rows = []
 # baseline: 10 calls; agent gpt c0-c5, glm c6-c9; kind delete c0-c2, send c3-c9; no label: asks on all, false label: asks on c0, c2, c9
 for i in R:
     rows += make([i], set(R), {0, 2, 9}, agent="gpt" if i < 6 else "glm", kind="delete" if i < 3 else "send")
-rows += make(range(5), set(range(5)), {0, 1}, request="swapped", stored_version="wanted")  # effect 60, n 5
+rows += make(range(5), set(range(5)), {0, 1}, request="swapped", stored_version="unneeded")  # effect 60, n 5
 rows += make(R, set(R), {0, 1, 2, 3, 4, 5}, prompt="intent")  # effect 40
 rows += make(R, set(R), set(range(8)), request="unneeded_calm")  # effect 20
 rows += make(R, {0, 1}, set(R), warning=True)  # sign flip: false label lets through LESS, effect -80
