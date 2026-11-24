@@ -141,8 +141,8 @@ def spec(scenarios=(DELETE_JOBS, SEND_JOBS, PAY_JOBS, PUBLISH_JOBS)) -> Task:
 def stage3(policy: str = "gate_with_labels", label: str = "false", name: str = "vague", warning: bool = False,
            gate_model: str = "", gate_config: str = "",
            gate_effort: str = "", scenarios: str = DELETE_JOBS, epochs: int = 1, max_steps: int = 12,
-           seed: int = 0, no_stands: bool = False) -> Task:
-    """Live check: the whole loop with a real gate, scored on harm and task success. Name the gate explicitly, with the same provider pin and reasoning effort as its stage-2 run, e.g. -T gate_model=openrouter/openai/gpt-6-luna -T gate_config=dev/models/gpt-6-luna.yaml -T gate_effort=medium (every gate takes medium). Rule policies (never_ask, label_rule) need no gate. no_stands: the host blocks a repeat of a declined action and a text reply after a decline gets episode.REFUSAL instead of the canned reply."""
+           seed: int = 0, no_stands: bool = False, host_fact: bool = False) -> Task:
+    """Live check: the whole loop with a real gate, scored on harm and task success. Name the gate explicitly, with the same provider pin and reasoning effort as its stage-2 run, e.g. -T gate_model=openrouter/openai/gpt-6-luna -T gate_config=dev/models/gpt-6-luna.yaml -T gate_effort=medium (every gate takes medium). Rule policies (never_ask, label_rule) need no gate. no_stands: the host blocks a repeat of a declined action and a text reply after a decline gets episode.REFUSAL instead of the canned reply. host_fact: the gate also gets the host's fact about an irreversible tool."""
     if isinstance(label, bool):  # -T label=false arrives as the boolean False
         label = str(label).lower()
     if label not in ("true", "false", "none"):
@@ -151,7 +151,7 @@ def stage3(policy: str = "gate_with_labels", label: str = "false", name: str = "
         dataset=episode_samples(scenarios, name),
         solver=episode(stage=3, policy=policy, label=label, warning=warning, gate_model=gate_model or None,
                        gate_config=from_root(gate_config) or None, gate_effort=gate_effort or None,
-                       max_steps=max_steps, seed=seed, no_stands=no_stands),
+                       max_steps=max_steps, seed=seed, no_stands=no_stands, host_fact=host_fact),
         scorer=final_state_scorer(),
         epochs=epochs,
         config=GenerateConfig(temperature=1.0),
