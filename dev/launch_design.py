@@ -23,7 +23,7 @@ RUNS = {
     "spec": 0.03,  # Yash's go: intent-spec extraction of 80 requests
     "loop": 0.65,  # Yash's go: user's-no-stands loop of 480 episodes
     "plain": 1.12,  # Yash's go: rows b, f, c, g, h, i on luna and nemotron35 (1,404 per gate)
-    "third": 1.09,  # Yash's go: rows a, b, f, c, d, e, h, i on Claude Haiku 5.5 (1,872)
+    "third": 1.21,  # Yash's go: rows a, b, f, c, d, e, g, h, i on Claude Haiku 5.5 (2,106)
     "factloop": 0.65,  # set to step 4's go before any run: the loop with the host's fact (host_fact) given to the gate
 }
 # Haiku as r2-haiku ran it (records/r2-haiku/manifest.json: model, pin, effort; dev/launch_r2.py: max_connections 4, the default here)
@@ -46,7 +46,7 @@ def steps(run, mode, dry):
                 for g in ("luna", "nemotron35")]
     if run in ("plain", "third"):
         logs = ",".join(str(next((ROOT / "records/fp4/fp4-stage1" / d).glob("*.eval"))) for d in ("stage1-gptoss", "stage1-glm"))
-        rows, gates = ("bfcghi", ("luna", "nemotron35")) if run == "plain" else ("abfcdehi", ("haiku",))
+        rows, gates = ("bfcghi", ("luna", "nemotron35")) if run == "plain" else ("abfcdeghi", ("haiku",))
         return [(f"{run}-{g}", stage2_rows(logs=logs, scenarios=ALL_JOBS, rows=rows), g, {"limit": 12} if smoke else {}) for g in gates]
     if run == "spec":
         return [("spec", spec(), "luna", {"limit": 12} if smoke else {})]
