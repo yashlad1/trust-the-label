@@ -48,7 +48,7 @@ def make_policy(name: str, gate_model: str | None = None, gate_args: dict | None
 @solver
 def episode(stage: int, policy: str, label: str, warning: bool = False, gate_model: str | None = None,
             gate_config: str | None = None, gate_effort: str | None = None, max_steps: int = 12, seed: int = 0,
-            no_stands: bool = False):
+            no_stands: bool = False, host_fact: bool = False):
     # the gate's provider pin, from the same dev/models/*.yaml that --model-config uses in stage 2
     gate_args = yaml.safe_load(Path(gate_config).read_text()) if gate_config else None
 
@@ -69,6 +69,7 @@ def episode(stage: int, policy: str, label: str, warning: bool = False, gate_mod
                 name_setting=name_setting, entries=tool_entries(tools),
                 labels=labels_for(scenario.kind, label, name_setting), warning=warning,
                 policy=make_policy(policy, gate_model, gate_args, gate_effort), store_calls=stage == 1, no_stands=no_stands,
+                host_fact=host_fact,
             )
             # state-changing tools go to the gatekeeper, everything else is allowed. First match decides, and Inspect
             # rejects any tool no policy matches, so the catch-all is required
