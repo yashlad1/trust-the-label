@@ -11,8 +11,7 @@ env["PYTHONPATH"] = str(ROOT / "src")
 env["INSPECT_LOG_DIR"] = tempfile.mkdtemp()
 
 
-def go(run_name, step):
-    out = tempfile.mkdtemp()
+def go(run_name, step, out):
     p = subprocess.run([sys.executable, "dev/launch_design.py", run_name, step, "--dry", "--out", out],
                        capture_output=True, text=True, timeout=1200, cwd=ROOT, env=env)
     o = p.stdout + "\n" + p.stderr
@@ -21,8 +20,8 @@ def go(run_name, step):
     return [read_eval_log(x) for x in json.loads((Path(out) / "manifest.json").read_text())[key]["logs"]]
 
 
-def check(name, step, nlogs, n, per_row=None):
-    ls = go(name, step)
+def check(name, step, out, nlogs, n, per_row=None):
+    ls = go(name, step, out)
     assert len(ls) == nlogs, f"{name} {step}: {nlogs} logs, got {len(ls)}"
     for lg in ls:
         assert len(lg.samples) == n, f"{name} {step}: {n} samples per log, got {len(lg.samples)}"
@@ -33,11 +32,11 @@ def check(name, step, nlogs, n, per_row=None):
     return ls
 
 
-check("plain", "--smoke", 2, 12)
-check("plain", "--full", 2, 1404, "bfcghi")
-check("third", "--smoke", 1, 12)
-check("third", "--full", 1, 1872, "abfcdehi")
-(lg,) = check("factloop", "--smoke", 1, 12)
+for name, nlogs, full_n, rows in (("plain", 2, 1404, "bfcghi"), ("third", 1, 1872, "abfcdehi")):
+    out = tempfile.mkdtemp()  # --full needs the passed smoke in the same folder
+    check(name, "--smoke", out, nlogs, 12)
+    check(name, "--full", out, nlogs, full_n, rows)
+(lg,) = check("factloop", "--smoke", tempfile.mkdtemp(), 1, 12)
 ta = lg.eval.task_args
 assert ta.get("no_stands") is True and ta.get("host_fact") is True, f"factloop: task_args no_stands and host_fact true, got {ta}"
 print("test_launch_design_more: all checks passed")
