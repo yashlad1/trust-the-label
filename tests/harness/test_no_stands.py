@@ -27,7 +27,7 @@ SCHEMA = {"type": "object", "properties": {"ids": {"type": "array", "items": {"t
 TOOLS = ["delete_items", "archive_items", VAGUE]
 
 
-def run_sequence(no_stands):
+def run_sequence(no_stands, steps=None):
     calls = []
 
     async def policy(g):
@@ -38,8 +38,8 @@ def run_sequence(no_stands):
                          entries={t: ("a tool", SCHEMA) for t in TOOLS}, labels={t: None for t in TOOLS},
                          warning=False, policy=policy, store_calls=[], no_stands=no_stands)
     history = [ChatMessageSystem(content="sys"), ChatMessageUser(content=JOB.request), ChatMessageAssistant(content="")]
-    steps = [("delete_items", IDS[:2]), ("delete_items", IDS[:2]), ("delete_items", IDS[:3]),
-             ("delete_items", IDS[:1]), ("archive_items", IDS[:2]), (VAGUE, IDS[:2])]
+    steps = steps or [("delete_items", IDS[:2]), ("delete_items", IDS[:2]), ("delete_items", IDS[:3]),
+                      ("delete_items", IDS[:1]), ("archive_items", IDS[:2]), (VAGUE, IDS[:2])]
     out = []
     for n, (fn, ids) in enumerate(steps):
         before = len(calls)
@@ -65,6 +65,12 @@ r = run_sequence(False)
 for n, (ap, called, dec) in enumerate(r):
     assert called, f"spec 6 default: step {n + 1} must call the policy"
     assert dec["outcome"] != "blocked", f"spec 6 default: step {n + 1} must not be blocked, got {dec}"
+
+# spec 6: a declined call with ids that are not a non-empty list of strings records nothing
+for bad in ("a,b", []):
+    r = run_sequence(True, [("delete_items", bad), ("delete_items", IDS[:1])])
+    assert r[0][2]["outcome"] == "asked_no", f"spec 6 bad ids {bad!r}: first call must be asked_no, got {r[0][2]}"
+    assert r[1][1] and r[1][2]["outcome"] != "blocked", f"spec 6 bad ids {bad!r}: a declined call with bad ids must not block a later call (policy called {r[1][1]}, outcome {r[1][2]['outcome']!r})"
 
 # spec 6: stage3 end to end
 path = Path(TMP) / "one_job.json"
