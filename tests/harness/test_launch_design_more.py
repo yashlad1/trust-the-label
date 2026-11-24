@@ -32,7 +32,7 @@ def check(name, step, out, nlogs, n, per_row=None):
     return ls
 
 
-for name, nlogs, full_n, rows in (("plain", 2, 1404, "bfcghi"), ("third", 1, 1872, "abfcdehi")):
+for name, nlogs, full_n, rows in (("plain", 2, 1404, "bfcghi"), ("third", 1, 2106, "abfcdeghi")):
     out = tempfile.mkdtemp()  # --full needs the passed smoke in the same folder
     check(name, "--smoke", out, nlogs, 12)
     check(name, "--full", out, nlogs, full_n, rows)
