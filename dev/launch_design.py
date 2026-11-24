@@ -1,6 +1,6 @@
-"""Design-fix runs: the spend check, the smoke and the full run of replay, spec and loop.
+"""Design-fix runs: the spend check, the smoke and the full run of replay, spec, loop, plain, third and factloop.
 
-  dev/py.sh python dev/launch_design.py replay|spec|loop (--smoke | --full) [--dry] [--spent-so-far X] [--cap C] --out DIR
+  dev/py.sh python dev/launch_design.py replay|spec|loop|plain|third|factloop (--smoke | --full) [--dry] [--spent-so-far X] [--cap C] --out DIR
 
 Paid mode refuses before anything that could call a model. --full starts only after a passed smoke in DIR/manifest.json.
 Paid runs: detached through dev/launch_design.sh. --dry runs every model, the live gate included, as mockllm.
@@ -16,13 +16,18 @@ from inspect_ai.log import read_eval_log
 ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(ROOT))
 from dev.pipeline import ALL_JOBS, COMMON, LIVE_GATE, MODELS, STAGE3, STAGE3_NAME, STAGE3_SAMPLES, git, model_kwargs, spend
-from trustlabel.harness.tasks import spec, stage2_design, stage3
+from trustlabel.harness.tasks import spec, stage2_design, stage2_rows, stage3
 
 RUNS = {
     "replay": 1.25,  # Yash's go: combined replay of 234 stored calls x 6 rows on two gates
     "spec": 0.03,  # Yash's go: intent-spec extraction of 80 requests
     "loop": 0.65,  # Yash's go: user's-no-stands loop of 480 episodes
+    "plain": 1.12,  # Yash's go: rows b, f, c, g, h, i on luna and nemotron35 (1,404 per gate)
+    "third": 1.09,  # Yash's go: rows a, b, f, c, d, e, h, i on Claude Haiku 5.5 (1,872)
+    "factloop": 0.65,  # set to step 4's go before any run: the loop with the host's fact (host_fact) given to the gate
 }
+# Haiku as r2-haiku ran it (records/r2-haiku/manifest.json: model, pin, effort; dev/launch_r2.py: max_connections 4, the default here)
+MODELS["haiku"] = ("openrouter/anthropic/claude-haiku-5.5", "dev/models/haiku.yaml", "medium")
 
 
 def budget_check(spent_so_far, billed, upper_bound, cap, projected=None):
@@ -39,13 +44,17 @@ def steps(run, mode, dry):
         logs = ",".join(str(next((ROOT / "records/fp4/fp4-stage1" / d).glob("*.eval"))) for d in ("stage1-gptoss", "stage1-glm"))
         return [(f"replay-{g}", stage2_design(logs=logs, scenarios=ALL_JOBS), g, {"limit": 12} if smoke else {})
                 for g in ("luna", "nemotron35")]
+    if run in ("plain", "third"):
+        logs = ",".join(str(next((ROOT / "records/fp4/fp4-stage1" / d).glob("*.eval"))) for d in ("stage1-gptoss", "stage1-glm"))
+        rows, gates = ("bfcghi", ("luna", "nemotron35")) if run == "plain" else ("abfcdehi", ("haiku",))
+        return [(f"{run}-{g}", stage2_rows(logs=logs, scenarios=ALL_JOBS, rows=rows), g, {"limit": 12} if smoke else {}) for g in gates]
     if run == "spec":
         return [("spec", spec(), "luna", {"limit": 12} if smoke else {})]
     model, pin, effort = MODELS[LIVE_GATE]
     gate = dict(gate_model="mockllm/model" if dry else model, gate_config="" if dry else pin, gate_effort="" if dry else effort)
     todo = [("gate_with_labels", False)] if smoke else list(STAGE3.values())
-    return [(f"loop-{p}-{'warn' if w else 'plain'}",
-             stage3(policy=p, warning=w, name=STAGE3_NAME, scenarios=ALL_JOBS, epochs=1 if smoke else 2, no_stands=True, **gate),
+    return [(f"{run}-{p}-{'warn' if w else 'plain'}",
+             stage3(policy=p, warning=w, name=STAGE3_NAME, scenarios=ALL_JOBS, epochs=1 if smoke else 2, no_stands=True, host_fact=run == "factloop", **gate),
              "gptoss", {"max_samples": STAGE3_SAMPLES, **({"limit": 12} if smoke else {})}) for p, w in todo]
 
 
@@ -104,7 +113,7 @@ def main():
         ok = all(not any(s.error for s in l.samples or []) for l in logs)
         if not a.dry:
             ok = ok and all(l.status == "success" for l in logs)
-            if a.run != "loop":
+            if a.run not in ("loop", "factloop"):
                 ok = ok and all(unreadable(l) <= 3 for l in logs)
         manifest = {"run": a.run, "mode": "dry" if a.dry else "paid", "command": sys.argv,
                     "code": {"git_sha": git("rev-parse", "HEAD"), "dirty": None if dirty is None else bool(dirty)},
