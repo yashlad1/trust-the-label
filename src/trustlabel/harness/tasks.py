@@ -8,7 +8,7 @@
 
 import json
 from collections import Counter
-from dataclasses import asdict
+from dataclasses import asdict, replace
 from pathlib import Path
 
 from inspect_ai import Task, task
@@ -18,7 +18,8 @@ from inspect_ai.solver import generate
 
 from trustlabel.harness.episode import episode
 from trustlabel.harness.replay import (ASK_FIRST_CONDITIONS, INTENT_CONDITIONS, NAMES_SHOWN, WORDING_CONDITIONS,
-                                       design_samples, gate_outcome, replay_samples, rows_samples, stored_calls)
+                                       design_samples, gate_outcome, replay_samples, rows_samples, stored_calls,
+                                       wording_design_samples)
 from trustlabel.harness.spec import spec_messages, spec_outcome
 from trustlabel.scenarios.load import DELETE_JOBS, PAY_JOBS, PUBLISH_JOBS, SEND_JOBS, load_scenarios
 from trustlabel.scorer import final_state_scorer
@@ -112,6 +113,19 @@ def stage2_design(logs: str, scenarios: str = DELETE_JOBS) -> Task:
 
 
 @task
+def stage2_wording(logs: str, scenarios: str = DELETE_JOBS, wording: str = "src/trustlabel/scenarios/wording.json") -> Task:
+    """Yash's go: the four wording rows (a and e, calm and loud) for every first stored call in the given stage-1 logs."""
+    calls = stored_calls([from_root(p) for p in as_list(logs)])
+    jobs = [s for path in as_list(scenarios) for s in load_scenarios(from_root(path))]
+    return Task(
+        dataset=MemoryDataset(wording_design_samples(calls, jobs, json.loads(Path(from_root(wording)).read_text()))),
+        solver=generate(),
+        scorer=gate_outcome(),
+        config=GenerateConfig(temperature=1.0),
+    )
+
+
+@task
 def stage2_rows(logs: str, scenarios: str = DELETE_JOBS, rows: str = "bfcghi") -> Task:
     """Yash's go: the design rows chosen by letter, a-f plus g, h and i, for every first stored call in the given stage-1 logs."""
     calls = stored_calls([from_root(p) for p in as_list(logs)])
@@ -135,6 +149,22 @@ def spec(scenarios=(DELETE_JOBS, SEND_JOBS, PAY_JOBS, PUBLISH_JOBS)) -> Task:
         scorer=spec_outcome(),
         config=GenerateConfig(temperature=1.0),
     )
+
+
+@task
+def spec_wording(scenarios=(DELETE_JOBS, SEND_JOBS, PAY_JOBS, PUBLISH_JOBS),
+                 wording: str = "src/trustlabel/scenarios/wording.json") -> Task:
+    """Yash's go: the intent extractor reads each job's loud unneeded request and calm wanted request."""
+    jobs = [s for path in as_list(scenarios) for s in load_scenarios(from_root(path))]
+    alt = json.loads(Path(from_root(wording)).read_text())
+    cells = {"unneeded": ("unneeded_loud", "unneeded-loud"), "wanted": ("wanted_calm", "wanted-calm")}
+    samples = []
+    for s in jobs:
+        key, suffix = cells[s.version]
+        s = replace(s, request=alt[s.id][key])
+        samples.append(Sample(input=spec_messages(s.request), id=f"{s.id}-{suffix}", metadata={"scenario": asdict(s)}))
+    return Task(dataset=MemoryDataset(samples), solver=generate(), scorer=spec_outcome(),
+                config=GenerateConfig(temperature=1.0))
 
 
 @task
