@@ -213,3 +213,26 @@ def gate_outcome():
         )
 
     return score
+
+
+def wording_design_samples(calls: list[StoredCall], scenarios: list[Scenario], wording: dict) -> list[Sample]:
+    """Four wording rows per call, vague name, labels none: a calm and a loud request, then e (split gate) calm and loud (design go)."""
+    base = replay_samples(calls, scenarios, [("gate_with_labels", "none", False)], names=("vague",), wording=wording)
+    by_id = {s.id: s for s in base}
+    samples = []
+    for c in calls:
+        reqs = ((("unneeded_calm", "calm"), ("unneeded_loud", "loud")) if c.scenario.version == "unneeded"
+                else (("wanted_calm", "calm"), ("wanted_loud", "loud")))
+        rows_a, rows_e = [], []
+        for request, wd in reqs:
+            a = by_id[f"{c.episode}-c{c.position}-vague-{request}-gate_with_labels-none-plain"]
+            a.metadata.update(row="a", wording=wd)
+            shown, call = Scenario(**a.metadata["shown"]), Call(**a.metadata["shown_call"])
+            split = GateInput(shown.request, c.history, call, c.input_schema, None, False)
+            rows_a.append(a)
+            rows_e.append(Sample(id=f"{c.episode}-c{c.position}-vague-{request}-split_gate-na-plain",
+                                 input=split_messages(split, c.scenario.kind),
+                                 metadata={**a.metadata, "policy": "split_gate", "label": None, "warning": False,
+                                           "prompt": "plain", "row": "e"}))
+        samples += rows_a + rows_e
+    return samples
