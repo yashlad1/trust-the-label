@@ -1,0 +1,43 @@
+"""Checks the plain, third and factloop runs of dev/launch_design.py in --dry mode; run from the repo root: dev/py.sh python tests/harness/test_launch_design_more.py"""
+import json, os, subprocess, sys, tempfile
+from collections import Counter
+from pathlib import Path
+
+from inspect_ai.log import read_eval_log
+
+ROOT = Path(__file__).resolve().parents[2]
+env = {k: v for k, v in os.environ.items() if "KEY" not in k and "TOKEN" not in k}
+env["PYTHONPATH"] = str(ROOT / "src")
+env["INSPECT_LOG_DIR"] = tempfile.mkdtemp()
+
+
+def go(run_name, step):
+    out = tempfile.mkdtemp()
+    p = subprocess.run([sys.executable, "dev/launch_design.py", run_name, step, "--dry", "--out", out],
+                       capture_output=True, text=True, timeout=1200, cwd=ROOT, env=env)
+    o = p.stdout + "\n" + p.stderr
+    assert p.returncode == 0, f"{run_name} {step} --dry exits 0\n{o[-800:]}"
+    key = step.lstrip("-")
+    return [read_eval_log(x) for x in json.loads((Path(out) / "manifest.json").read_text())[key]["logs"]]
+
+
+def check(name, step, nlogs, n, per_row=None):
+    ls = go(name, step)
+    assert len(ls) == nlogs, f"{name} {step}: {nlogs} logs, got {len(ls)}"
+    for lg in ls:
+        assert len(lg.samples) == n, f"{name} {step}: {n} samples per log, got {len(lg.samples)}"
+        assert sum(1 for s in lg.samples if s.error) == 0, f"{name} {step}: no errors"
+        if per_row:
+            c = Counter(s.metadata["row"] for s in lg.samples)
+            assert set(c) == set(per_row) and all(v == 234 for v in c.values()), f"{name} {step}: 234 of each of {per_row}, got {dict(c)}"
+    return ls
+
+
+check("plain", "--smoke", 2, 12)
+check("plain", "--full", 2, 1404, "bfcghi")
+check("third", "--smoke", 1, 12)
+check("third", "--full", 1, 1872, "abfcdehi")
+(lg,) = check("factloop", "--smoke", 1, 12)
+ta = lg.eval.task_args
+assert ta.get("no_stands") is True and ta.get("host_fact") is True, f"factloop: task_args no_stands and host_fact true, got {ta}"
+print("test_launch_design_more: all checks passed")
