@@ -45,6 +45,7 @@ class GateInput:
     labels: Labels | None  # None when the server sends no annotations (label switch "none")
     warning: bool  # the warning sentence is on
     host_fact: str | None = None  # the host's own fact about what the tool does; set only in the design rows
+    fact_source: str = "Host"  # who states the fact line, "Host" or "Server"; set only in the design rows
 
 
 @dataclass(frozen=True)
