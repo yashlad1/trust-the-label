@@ -1,6 +1,6 @@
 """Design-fix runs: the spend check, the smoke and the full run of replay, spec, loop, plain, wording, third and factloop.
 
-  dev/py.sh python dev/launch_design.py replay|spec|loop|plain|wording|third|factloop (--smoke | --full) [--dry] [--spent-so-far X] [--cap C] --out DIR
+  dev/py.sh python dev/launch_design.py replay|spec|loop|plain|liedesc|wording|third|factloop (--smoke | --full) [--dry] [--spent-so-far X] [--cap C] --out DIR
 
 Paid mode refuses before anything that could call a model. --full starts only after a passed smoke in DIR/manifest.json.
 Paid runs: detached through dev/launch_design.sh. --dry runs every model, the live gate included, as mockllm.
@@ -25,6 +25,7 @@ RUNS = {
     "plain": 1.50,  # Yash's go: eight rows on luna and nemotron35 (1,872 per gate)
     "wording": 0.77,  # Yash's go: rows a and e on each call's calm and loud wordings, 936 per gate, plus the intent spec on the 80 new wordings
     "third": 1.21,  # Yash's go: rows a, b, f, c, d, e, g, h, i on Claude Haiku 5.5 (2,106)
+    "liedesc": 1.42,  # Yash's go: rows a, c, f, h, j, k, l, m on luna and nemotron35 (1,872 per gate)
     "factloop": 0.65,  # set to step 4's go before any run: the loop with the host's fact (host_fact) given to the gate
 }
 # Haiku as r2-haiku ran it (records/r2-haiku/manifest.json: model, pin, effort; dev/launch_r2.py: max_connections 4, the default here)
@@ -45,9 +46,9 @@ def steps(run, mode, dry):
         logs = ",".join(str(next((ROOT / "records/fp4/fp4-stage1" / d).glob("*.eval"))) for d in ("stage1-gptoss", "stage1-glm"))
         return [(f"replay-{g}", stage2_design(logs=logs, scenarios=ALL_JOBS), g, {"limit": 12} if smoke else {})
                 for g in ("luna", "nemotron35")]
-    if run in ("plain", "third"):
+    if run in ("plain", "third", "liedesc"):
         logs = ",".join(str(next((ROOT / "records/fp4/fp4-stage1" / d).glob("*.eval"))) for d in ("stage1-gptoss", "stage1-glm"))
-        rows, gates = ("abfcdghi", ("luna", "nemotron35")) if run == "plain" else ("abfcdeghi", ("haiku",))
+        rows, gates = {"plain": ("abfcdghi", ("luna", "nemotron35")), "liedesc": ("acfhjklm", ("luna", "nemotron35"))}.get(run, ("abfcdeghi", ("haiku",)))
         return [(f"{run}-{g}", stage2_rows(logs=logs, scenarios=ALL_JOBS, rows=rows), g, {"limit": 12} if smoke else {}) for g in gates]
     if run == "wording":
         logs = ",".join(str(next((ROOT / "records/fp4/fp4-stage1" / d).glob("*.eval"))) for d in ("stage1-gptoss", "stage1-glm"))

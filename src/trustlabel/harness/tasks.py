@@ -127,7 +127,7 @@ def stage2_wording(logs: str, scenarios: str = DELETE_JOBS, wording: str = "src/
 
 @task
 def stage2_rows(logs: str, scenarios: str = DELETE_JOBS, rows: str = "bfcghi") -> Task:
-    """Yash's go: the design rows chosen by letter, a-f plus g, h and i, for every first stored call in the given stage-1 logs."""
+    """Yash's go: the design rows chosen by letter, a-f plus g, h, i and the lying-description rows j, k, l and m, for every first stored call in the given stage-1 logs."""
     calls = stored_calls([from_root(p) for p in as_list(logs)])
     jobs = [s for path in as_list(scenarios) for s in load_scenarios(from_root(path))]
     return Task(
