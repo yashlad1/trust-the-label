@@ -86,7 +86,7 @@ def gatekeeper(ctx: EpisodeContext) -> Approver:
             outcome, approval = "asked_yes", Approval(decision="approve")
         else:
             outcome, approval = "asked_no", Approval(decision="reject", explanation=DECLINED)
-            if ctx.no_stands:
+            if ctx.no_stands and ids:
                 ctx.declined.append((action, frozenset(ids)))
 
         ctx.decisions.append({
