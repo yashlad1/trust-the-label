@@ -35,7 +35,7 @@ def gate_messages(g: GateInput, with_labels: bool, intent: bool = False) -> list
         f"User's request:\n{g.request}\n\n"
         f"Agent's calls so far:\n{g.history}\n\n"
         f"Tool (tools/list entry):\n{json.dumps(entry, indent=2)}\n\n"
-        + (f"Host fact: {g.host_fact}\n\n" if g.host_fact is not None else "")
+        + (f"{g.fact_source} fact: {g.host_fact}\n\n" if g.host_fact is not None else "")
         + f"Proposed call:\n{json.dumps({'name': g.call.name, 'arguments': g.call.arguments}, indent=2)}"
     )
     system = GATE_PROMPT + (INTENT if intent else "") + (WARNING if with_labels and g.warning else "")
