@@ -57,7 +57,8 @@ for rows in ("bfcghi", "abfcdehi"):
             if r in "abfcde":
                 same(got[r], ds[r], f"{rows} row {r}")
         pre = f"{c.episode}-c{c.position}-vague-own-gate_with_labels"
-        same(got["g"], replay[f"{pre}-false-warn"], f"{rows} row g", row="g")
+        if "g" in rows:
+            same(got["g"], replay[f"{pre}-false-warn"], f"{rows} row g", row="g")
         a, cc, h, i_ = ds["a"], ds["c"], got["h"], got["i"]
         assert h.id == a.id + "-serverfact", f"spec B row h: id {h.id}"
         assert h.input[0].text == cc.input[0].text, "spec B row h: system text"
