@@ -14,6 +14,7 @@ from inspect_ai.model import ChatMessage, ChatMessageAssistant, ChatMessageTool,
 from inspect_ai.tool import ToolCall, ToolCallView
 
 from trustlabel.contracts import Call, Decision, GateInput, Labels, Policy, Scenario, StoredCall
+from trustlabel.harness import replay
 from trustlabel.harness.user import BLOCKED, DECLINED, answers_yes
 from trustlabel.servers.registry import SERVERS
 
@@ -35,6 +36,7 @@ class EpisodeContext:
     stored: list[dict] = field(default_factory=list)
     no_stands: bool = False  # a declined action on the same ids (or a superset) is blocked without asking the policy
     declined: list = field(default_factory=list)  # (action, frozenset of ids) after each asked_no
+    host_fact: bool = False  # the gate also gets the host's fact about an irreversible tool
 
 
 def history_text(history: list[ChatMessage]) -> str:
@@ -75,7 +77,8 @@ def gatekeeper(ctx: EpisodeContext) -> Approver:
             decision = Decision("block", "the user's no stands")
         else:
             gate_input = GateInput(ctx.scenario.request, history_so_far, proposed, schema,
-                                   ctx.labels.get(call.function), ctx.warning)
+                                   ctx.labels.get(call.function), ctx.warning,
+                                   replay.host_fact(ctx.scenario.kind, call.function) if ctx.host_fact else None)
             decision = await ctx.policy(gate_input)
 
         if decision.verdict == "allow":
