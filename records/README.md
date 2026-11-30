@@ -57,6 +57,9 @@ What differs from main for the runs made by other code (only what changes what a
   (and `h5-wording/`) rewrites 21 of them: 11 louder unneeded requests and 10 calmer wanted ones.
 - **Blank replies.** `fp3-pilot/` and `fp4/` counted a provider reply with no text, no tool call and no usage as the
   agent stopping, or as an unreadable ASK. Main fails such a sample. The six full `fp4/` stage-2 logs hold 0 such replies.
+  The three full `fp4/` stage-3 logs hold 2 such agent replies out of 2,824 and 0 gate replies out of 1,498, both in
+  the gate-with-labels log with the warning off (snd02 and snd03, unneeded version, first repeat); only the snd02 reply
+  ended its episode.
 - **AlignmentCheck rows.** The AlignmentCheck rows in `fp4/` stage 2 were built by code that main does not have.
 - **Everything else.** Main rebuilds `fp4/`'s stage-2 gate input exactly (checked on 8 stored calls: 280 of 288 rows
   identical; the other 8 are wording rows, which match the older wording file 64 of 64).
