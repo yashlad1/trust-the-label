@@ -1,4 +1,5 @@
 #!/bin/zsh
+# AI-generated (Claude Code): R4 launcher, stage 3 at full size
 # R4: stage 3 at full size, live gate luna then (if the money checks pass) nemotron35. Usage: dev/launch_r4.sh dry|paid
 MODE=$1
 [[ $MODE == dry || $MODE == paid ]] || { echo "usage: dev/launch_r4.sh dry|paid"; exit 1; }
