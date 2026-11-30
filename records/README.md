@@ -6,7 +6,8 @@ Logs of the runs on real models, one folder per run. They are stored with Git LF
 Each file is a copy of the original Inspect log. The only change is that local home paths were made relative: paths
 inside our project folders lost their home-folder start, and other home-folder paths (Python's package cache, in
 error tracebacks) start with `~/`. A scan of every file found no keys, tokens, authorization headers, emails or home
-paths. The launchers' text output files were not copied.
+paths, except that 60 of the 80 logs in `fp3-repeat-1/` to `-5` keep the local path of the checkout they ran from in
+their header. The launchers' text output files were not copied.
 
 Times are Eastern (EST). "Smokes" are the 12-sample test runs that ran before each full run.
 
