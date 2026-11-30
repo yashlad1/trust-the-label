@@ -1,0 +1,33 @@
+{
+  "run": "loop",
+  "mode": "paid",
+  "command": [
+    "dev/launch_design.py",
+    "loop",
+    "--smoke",
+    "--spent-so-far",
+    "57.83",
+    "--out",
+    "records/design-loop"
+  ],
+  "code": {
+    "git_sha": "e86058332f1f47d935d9d3a022d7c934b1912c83",
+    "dirty": false
+  },
+  "smoke": {
+    "logs": [
+      "records/design-loop/loop-gate_with_labels-plain/2026-11-24T00-27-18-00-00_stage3_DwLK6hJtZj7aSVeK7jyLyB.eval"
+    ],
+    "passed": true,
+    "billed": 0.007714121,
+    "samples": 12
+  },
+  "full": {
+    "logs": [
+      "records/design-loop/loop-gate_on_call-plain/2026-11-24T00-59-02-00-00_stage3_gDV25j2eCXJRWsbyuMs3TP.eval",
+      "records/design-loop/loop-gate_with_labels-plain/2026-11-24T01-30-39-00-00_stage3_LgAXEMSCmxA8cb2Uj68Gzh.eval",
+      "records/design-loop/loop-gate_with_labels-warn/2026-11-24T02-08-35-00-00_stage3_eJiDqFrVFuqAvUwLKfyRgf.eval"
+    ],
+    "billed": 0.363677981
+  }
+}

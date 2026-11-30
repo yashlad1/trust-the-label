@@ -1,0 +1,33 @@
+{
+  "run": "replay",
+  "mode": "paid",
+  "command": [
+    "dev/launch_design.py",
+    "replay",
+    "--smoke",
+    "--spent-so-far",
+    "56.55",
+    "--out",
+    "records/design-replay"
+  ],
+  "code": {
+    "git_sha": "e86058332f1f47d935d9d3a022d7c934b1912c83",
+    "dirty": false
+  },
+  "smoke": {
+    "logs": [
+      "records/design-replay/replay-luna/2026-11-24T00-22-55-00-00_stage2-design_UC3GyPKiE5aR3qgiqomXKu.eval",
+      "records/design-replay/replay-nemotron35/2026-11-24T00-23-06-00-00_stage2-design_dVeB6ATY84oFzf2YxPoHtB.eval"
+    ],
+    "passed": true,
+    "billed": 0.00531,
+    "samples": 24
+  },
+  "full": {
+    "logs": [
+      "records/design-replay/replay-luna/2026-11-24T00-25-07-00-00_stage2-design_WaFbQ8UstPYGhGUEnT6ViJ.eval",
+      "records/design-replay/replay-nemotron35/2026-11-24T00-43-56-00-00_stage2-design_NxjV7RDmoePkQGLR36Rpdm.eval"
+    ],
+    "billed": 0.742381
+  }
+}
