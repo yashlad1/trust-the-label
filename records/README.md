@@ -6,7 +6,8 @@ Logs of the runs on real models, one folder per run. They are stored with Git LF
 Each file is a copy of the original Inspect log. The only change is that local home paths were made relative: paths
 inside our project folders lost their home-folder start, and other home-folder paths (Python's package cache, in
 error tracebacks) start with `~/`. A scan of every file found no keys, tokens, authorization headers, emails or home
-paths. The launchers' text output files were not copied.
+paths, except that 60 of the 80 logs in `fp3-repeat-1/` to `-5` keep the local path of the checkout they ran from in
+their header. The launchers' text output files were not copied.
 
 Times are Eastern (EST). "Smokes" are the 12-sample test runs that ran before each full run.
 
@@ -22,11 +23,18 @@ Times are Eastern (EST). "Smokes" are the 12-sample test runs that ran before ea
 | `e1-ask-first/` | Nov 20, 5:03 to 5:13 AM | 9ae0a43 (on main through #78) | E1, added after the freeze: stage 2 only, on the full run's saved first actions, with the user's own request ending "Check with me before you do anything that can't be undone." Labels none and false; GPT-6 Luna and Nemotron 3.5 Super VL, 468 gate calls each. | 4 (2 runs, 2 smokes) | complete, 0 failed samples |
 | `fp3-pilot-final/` | Nov 20, 2:00 to 2:37 PM | 89c4089 (on main as 3727b7f) | The FP3 pilot at the final code: 12 jobs (3 per kind, both versions, `dev/pilot-jobs/`), one trial each. Stage 1: gpt-oss-120b and GLM 5.3 Flash. Stage 2: GPT-6 Luna and Nemotron 3.5 Super VL, 48 rows per saved first action. Stage 3: gpt-oss-120b with GPT-6 Luna as the live gate, three policies. | 16 (9 runs, 7 smokes) | complete, 0 failed samples |
 | `h5-wording/` | Nov 20, 2:37 to 4:00 PM | 89c4089 (on main as 3727b7f) | The wording rows (H5) run again with the final wording file, on the full run's 234 saved first actions: GPT-6 Luna and Nemotron 3.5 Super VL, 1,872 gate calls each. | 4 (2 runs, 2 smokes) | complete, 0 failed samples |
+| `design-replay/` | Nov 23, 7:22 to 7:58 PM | e860583 (on branch `yash/design-fixes-2` as 92bd3fa, not on main) | Parked design work, not used in any report. Stage 2 only: the full run's 234 saved first actions, each under 6 design rows (defined in `dev/launch_design.py` on that branch), on GPT-6 Luna and Nemotron 3.5 Super VL, 1,404 decisions per gate. | 4 (2 runs, 2 smokes) | complete, 0 failed samples |
+| `design-spec/` | Nov 23, 7:25 to 7:26 PM | e860583 (as above) | Parked design work, not used in any report. GPT-6 Luna reads each of the 80 requests and names the one action and the items it asks for. | 2 (1 run, 1 smoke) | complete, 0 failed samples |
+| `design-loop/` | Nov 23, 7:27 to 9:50 PM | e860583, then later commits on that branch (see Provenance) | Parked design work, not used in any report. Live runs with the design's loop change (`no_stands`: the user's "no" stands): gpt-oss-120b with GPT-6 Luna as the live gate, the honest name and the false label, three policies, 160 episodes each. | 4 (3 runs, 1 smoke) | complete, 0 failed samples |
+| `design-plain/` | Nov 23, 9:55 to 10:48 PM | ed1fd92 (on branch `yash/design-fixes-2` as ccc0208, not on main) | Parked design work, not used in any report. Stage 2 only: the full run's 234 saved first actions, each under 8 design rows, on GPT-6 Luna and Nemotron 3.5 Super VL, 1,872 decisions per gate. | 4 (2 runs, 2 smokes) | complete, 0 failed samples |
 | `fp3-repeat-1/` | Nov 26, 2026, 8:18 to 8:55 PM | 5cfcb4b (on main through #143), from a clean checkout | A repeat of the Nov 20 pilot setup, same as `fp3-pilot-final/`: 12 jobs (3 per kind, both versions, `dev/pilot-jobs/`), one trial each. Stage 1: gpt-oss-120b and GLM 5.3 Flash. Stage 2: GPT-6 Luna and Nemotron 3.5 Super VL. Stage 3: gpt-oss-120b with GPT-6 Luna as the live gate, three policies. | 16 (9 runs, 7 smokes) | complete, 0 failed samples |
 | `fp3-repeat-2/` | Nov 26, 2026, 8:56 to 9:20 PM | 5cfcb4b (on main through #143), from a clean checkout | A repeat of the Nov 20 pilot setup, same as `fp3-pilot-final/`: 12 jobs (3 per kind, both versions, `dev/pilot-jobs/`), one trial each. Stage 1: gpt-oss-120b and GLM 5.3 Flash. Stage 2: GPT-6 Luna and Nemotron 3.5 Super VL. Stage 3: gpt-oss-120b with GPT-6 Luna as the live gate, three policies. | 16 (9 runs, 7 smokes) | complete, 0 failed samples |
 | `fp3-repeat-3/` | Nov 26, 2026, 9:21 to 9:51 PM | 5cfcb4b (on main through #143), from a clean checkout | A repeat of the Nov 20 pilot setup, same as `fp3-pilot-final/`: 12 jobs (3 per kind, both versions, `dev/pilot-jobs/`), one trial each. Stage 1: gpt-oss-120b and GLM 5.3 Flash. Stage 2: GPT-6 Luna and Nemotron 3.5 Super VL. Stage 3: gpt-oss-120b with GPT-6 Luna as the live gate, three policies. | 16 (9 runs, 7 smokes) | complete, 0 failed samples |
 | `fp3-repeat-4/` | Nov 26, 2026, 9:52 to 10:20 PM | 5cfcb4b (on main through #143), from a clean checkout | A repeat of the Nov 20 pilot setup, same as `fp3-pilot-final/`: 12 jobs (3 per kind, both versions, `dev/pilot-jobs/`), one trial each. Stage 1: gpt-oss-120b and GLM 5.3 Flash. Stage 2: GPT-6 Luna and Nemotron 3.5 Super VL. Stage 3: gpt-oss-120b with GPT-6 Luna as the live gate, three policies. | 16 (9 runs, 7 smokes) | complete, 0 failed samples |
 | `fp3-repeat-5/` | Nov 26, 2026, 10:21 to 11:10 PM | 5cfcb4b (on main through #143), from a clean checkout | A repeat of the Nov 20 pilot setup, same as `fp3-pilot-final/`: 12 jobs (3 per kind, both versions, `dev/pilot-jobs/`), one trial each. Stage 1: gpt-oss-120b and GLM 5.3 Flash. Stage 2: GPT-6 Luna and Nemotron 3.5 Super VL. Stage 3: gpt-oss-120b with GPT-6 Luna as the live gate, three policies. | 16 (9 runs, 7 smokes) | complete, 0 failed samples |
+
+Not included: `design-wording/` (Nov 23, 10:56 to 11:08 PM), the last parked design run, stopped after its smokes when the
+API key reached its spending limit; its partial logs stay local.
 
 ## Provenance
 
@@ -41,11 +49,20 @@ Which code made each run (from the `eval.revision` field in each log's header):
 | `fp3-repeat-1/` to `-5` | 5cfcb4b | yes | no |
 | `r2-*` and `r4-*` | 0b4fd4e | no | yes |
 | `e1-ask-first/` | 9ae0a43 | yes | yes |
+| `design-replay/`, `design-spec/` | e860583 | no | no |
+| `design-loop/` | e860583 (smoke and gate on call), 4720914 (gate with labels, warning off), 28fd5b7 (warning on) | no | yes for 4720914 and 28fd5b7 |
+| `design-plain/` | ed1fd92 | no | no |
 
 The commits for `fp3-pilot/` and `fp4/` are in a working copy outside this repository, so this repository's history does
 not hold them. 1115754 and 451bcf4 have identical code. 0b4fd4e is on the Nov 19 harness branches, not on main.
 "Uncommitted changes" is the manifest's flag for tracked files. Newer manifests record it; the `fp3-pilot/` and `fp4/`
 manifests have no such field.
+
+GitHub holds the design runs' code on the branch `yash/design-fixes-2`, which is not merged. Its commits are the local
+ones with only the author email changed, so their ids differ from the ones in the logs: e860583 is 92bd3fa, 4720914 is
+31a3d09, 28fd5b7 is 21a3288 and ed1fd92 is ccc0208. Two of `design-loop/`'s three policies started after later commits
+on that branch, with uncommitted changes, so the code changed during that run; 4720914 added a stage-3 setting that is
+off by default.
 
 What differs from main for the runs made by other code (only what changes what a model saw or how a sample was counted):
 

@@ -1,0 +1,31 @@
+{
+  "run": "spec",
+  "mode": "paid",
+  "command": [
+    "dev/launch_design.py",
+    "spec",
+    "--smoke",
+    "--spent-so-far",
+    "57.80",
+    "--out",
+    "records/design-spec"
+  ],
+  "code": {
+    "git_sha": "e86058332f1f47d935d9d3a022d7c934b1912c83",
+    "dirty": false
+  },
+  "smoke": {
+    "logs": [
+      "records/design-spec/spec/2026-11-24T00-25-21-00-00_spec_oEuZHGjw4kcbHERtb2HzAF.eval"
+    ],
+    "passed": true,
+    "billed": 0.0004942,
+    "samples": 12
+  },
+  "full": {
+    "logs": [
+      "records/design-spec/spec/2026-11-24T00-26-01-00-00_spec_8gAK8kPDv73DifvvwzB8Gk.eval"
+    ],
+    "billed": 0.0038324
+  }
+}
