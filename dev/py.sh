@@ -1,4 +1,5 @@
 #!/bin/zsh
+# AI-generated (Claude Code): environment wrapper
 # Environment wrapper: throwaway uv env with the harness on PYTHONPATH, run from .code-yash/.
 # Usage:
 #   dev/py.sh python tests/harness/test_probe.py

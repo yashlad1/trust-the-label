@@ -1,4 +1,5 @@
 #!/bin/zsh
+# AI-generated (Claude Code): FP3 pilot launcher
 # FP3 pilot at the final code, all three stages, from the repo root.
 #   dev/launch_pilot.sh dry <stage-1 logs, comma list>    fake model: stage 1 alone, then stages 2 and 3 on the given logs
 #   dev/launch_pilot.sh paid                              PAID: Yash's go only. Start it detached (it runs stage 1 in the

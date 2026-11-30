@@ -1,4 +1,5 @@
 #!/bin/zsh
+# AI-generated (Claude Code): split-run launcher
 # Split run: stage 3 beside stage 2, one stage-2 process per gate per stage-1 log.
 # Usage: dev/run_split.sh paid|dry <out prefix> <wording json> [epochs]     paid is PAID: Yash's go only
 # STAGE1_LOGS (env, comma list): reuse these stage-1 logs; unset runs stage 1 first, in the foreground. A dry run needs it (scripted stage-1 logs: plain mockllm stores no calls).

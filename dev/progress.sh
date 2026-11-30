@@ -1,4 +1,5 @@
 #!/bin/zsh
+# AI-generated (Claude Code): run progress script
 # Progress of runs: per .eval log, status, done/planned, errors, cost, linear finish time (UTC, New York).
 # Usage: dev/progress.sh logs/stage1 [more log dirs]
 [ $# -ge 1 ] || { echo "usage: dev/progress.sh <log dir> [...]"; exit 1; }
