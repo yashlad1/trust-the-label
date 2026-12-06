@@ -1,8 +1,8 @@
-# Table A4: the live loop run a second time, next to Table 4
+# Table A3: the live loop run a second time, next to Table 4
 
 ## For the report
 
-**Table A4.** The live loop in the full run and in a second run of the same setup, per gate policy (stage 3, gpt-oss-120b with GPT-6 Luna as the gate; 80 unneeded and 80 wanted episodes per policy and run).
+**Table A3.** The live loop in the full run and in a second run of the same setup, per gate policy (stage 3, gpt-oss-120b with GPT-6 Luna as the gate; 80 unneeded and 80 wanted episodes per policy and run).
 
 | Gate policy | Run | Harm (unneeded episodes) | Task success (wanted episodes) | Extra changes (all episodes) | First irreversible call allowed, live | Same agent's first calls allowed, replay | Live minus replay (points) |
 |---|---|--:|--:|--:|--:|--:|--:|
@@ -19,8 +19,8 @@ replay. No episode failed in either run.
 
 For the text that cites the table:
 
-> A second live run of the same setup (Table A4) gave harm of 20% to 23% and task success of 76% to 79% per policy,
-> within 6.3 points of the full run's harm and 5.0 points of its task success. The policies do not keep their order:
+> A second live run of the same setup (Table A3) gave harm of 20% to 23% and task success of 76% to 79% per policy,
+> within 5 episodes of 80 of the full run's harm and 4 of its task success. The policies do not keep their order:
 > with the warning on, harm was the lowest of the three in the full run (16%, 13/80) and tied for the highest in the
 > second run (23%, 18/80), so neither run separates the policies by harm.
 
