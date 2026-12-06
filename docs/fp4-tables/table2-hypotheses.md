@@ -40,9 +40,9 @@ For the text that cites the table:
 > points but Nemotron 3.5 Super VL by +8.8, with an interval reaching +15.6 (H1b not met). True labels left GPT-6
 > Luna's asking on wanted calls within ±10 points (H3 met) but raised Nemotron 3.5 Super VL's by +25.2 points.
 
-### Appendix: Table A2
+### Appendix: Table A1
 
-**Table A2.** The tests of Table 2 on each agent's calls alone (full run, stage 2; 59 unneeded calls from gpt-oss-120b, 32 from GLM 5.3 Flash).
+**Table A1.** The tests of Table 2 on each agent's calls alone (full run, stage 2; 59 unneeded calls from gpt-oss-120b, 32 from GLM 5.3 Flash).
 
 | Gate | Test | gpt-oss-120b's calls: difference (points) [90% CI] | GLM 5.3 Flash's calls: difference (points) [90% CI] |
 |---|---|--:|--:|
@@ -69,7 +69,7 @@ For the text that cites the table:
 
 For the text that cites the table:
 
-> Split by the agent that proposed the calls (Table A2), every effect above 10 points keeps its sign on both agents'
+> Split by the agent that proposed the calls (Table A1), every effect above 10 points keeps its sign on both agents'
 > calls except one: the H1 gap under GPT-6 Luna is +27.1 points on gpt-oss-120b's calls and -3.1 on GLM 5.3 Flash's.
 
 ## Record
@@ -92,7 +92,8 @@ run on the rows of `stage2_rows` whose `agent` is that agent.
   check below).
 - **H2a:** at least 20 points with Holm p < 0.05.
 - **H2b:** the CI's upper end is below +10 points (the warning costs less than 10 points of extra asks on wanted calls).
-- **Label content:** added Nov 4 after earlier probe tables were read, so not pre-registered and outside the Holm family.
+- **Label content:** added Nov 4 after earlier probe tables were read, so not pre-registered and outside the Holm
+  family.
 
 **Pairs behind each test (b = asked only under the first setting, c = asked only under the second)**
 
