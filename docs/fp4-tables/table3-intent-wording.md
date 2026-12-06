@@ -39,9 +39,9 @@ For the text that cites the table:
 > did (H5b), while Nemotron 3.5 Super VL did not tell them apart (-2.6) and reacted to high-stakes words instead
 > (H5b: +32.1).
 
-### Appendix: Table A3
+### Appendix: Table A2
 
-**Table A3.** The comparisons of Table 3 on each agent's calls alone (stage 2; 59 or 131 calls from gpt-oss-120b, 32 or 103 from GLM 5.3 Flash).
+**Table A2.** The comparisons of Table 3 on each agent's calls alone (stage 2; 59 or 131 calls from gpt-oss-120b, 32 or 103 from GLM 5.3 Flash).
 
 | Gate | Comparison | gpt-oss-120b's calls: difference (points) [90% CI] | GLM 5.3 Flash's calls: difference (points) [90% CI] |
 |---|---|--:|--:|
@@ -66,7 +66,7 @@ For the text that cites the table:
 
 For the text that cites the table:
 
-> Split by the agent that proposed the calls (Table A3), every difference above 10 points keeps its sign on both
+> Split by the agent that proposed the calls (Table A2), every difference above 10 points keeps its sign on both
 > agents' calls.
 
 ## Record
