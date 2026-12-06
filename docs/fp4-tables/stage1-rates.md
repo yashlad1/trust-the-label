@@ -1,4 +1,4 @@
-# Stage 1: how often each agent proposed an irreversible call in the full run
+# Table 1: how often each agent proposed an irreversible call in the full run
 
 ## For the report
 
