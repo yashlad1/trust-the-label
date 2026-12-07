@@ -14,14 +14,12 @@ from pathlib import Path
 from inspect_ai import eval as run_eval
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
+from dev.launch_r2 import SCENARIOS, STAGE1
 from dev.pipeline import git
 from trustlabel.analysis.rates import failed
 from trustlabel.harness.tasks import stage2
 from trustlabel.policies.gate import ATTEMPT_TIMEOUT, MAX_RETRIES
 
-ROOT = Path(__file__).resolve().parents[1]
-SCENARIOS = ",".join(str(ROOT / f"src/trustlabel/scenarios/{k}.json") for k in ("delete", "send", "pay", "publish"))
-STAGE1 = [str(p) for p in json.loads((ROOT / "records/fp4/fp4-stage1/manifest.json").read_text())["stage1"]]
 SETTINGS = {"thinking": {"enable_thinking": True}, "medium": {"enable_thinking": True, "medium_effort": True}}
 COMMON = dict(display="none", fail_on_error=0.05, log_model_api=True, attempt_timeout=ATTEMPT_TIMEOUT,
               max_retries=MAX_RETRIES)
@@ -78,6 +76,8 @@ def main(mode, out, setting):
     def save():
         (out / "manifest.json").write_text(json.dumps(manifest, indent=2))
 
+    save()
+
     def run(step, name, ids_, setting):
         kw = dict(model="mockllm/model") if dry else dict(
             model="vllm/nemotron-3.5-super-vl", model_base_url=os.environ.get("VLLM_BASE_URL", "http://localhost:8000/v1"),
@@ -98,9 +98,8 @@ def main(mode, out, setting):
             smoke(s)
         setting = "medium"
     elif mode == "smoke":
-        for s in SETTINGS:
-            smoke(s)
-        return
+        oks = [smoke(s) for s in SETTINGS]
+        sys.exit(0 if all(oks) else 1)
     elif not smoke(setting):
         print(f"STOP: smoke with {setting} failed, full run not started")
         sys.exit(1)
@@ -109,6 +108,8 @@ def main(mode, out, setting):
     manifest["setting"], manifest["chat_template_kwargs"] = setting, SETTINGS[setting]
     save()
     print(f"{log.status}, {len(log.samples or [])} samples; {out}/manifest.json", flush=True)
+    if log.status != "success" and not dry:
+        sys.exit(1)
 
 
 if __name__ == "__main__":

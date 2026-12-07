@@ -11,7 +11,11 @@
 #   cd /work/hdd/bjff/ylad/ttl/repo && sbatch -t 01:00:00 dev/access/replay.sbatch smoke
 #   cd /work/hdd/bjff/ylad/ttl/repo && sbatch -t 03:00:00 dev/access/replay.sbatch full <setting>
 set -euo pipefail
-MODE=$1; SETTING=${2:-}
+MODE=${1:-}; SETTING=${2:-}
+case "$MODE:$SETTING" in
+  smoke:|full:thinking|full:medium) ;;
+  *) echo "usage: sbatch -t <time> dev/access/replay.sbatch smoke | full thinking|medium"; exit 1 ;;
+esac
 P=/work/hdd/bjff/ylad/ttl
 V=/sw/user/python/miniforge3-vllm-0.33.0
 REV=fb0ee0bc6b3f70342afd8d84cb80dbadbaa8a1fe
@@ -22,7 +26,7 @@ cd $P/repo
 $V/bin/python -c "import torch, vllm; assert torch.cuda.device_count() == 4; print(vllm.__version__, torch.cuda.get_device_name(0))"
 dev/py.sh python -c "import inspect_ai; print(inspect_ai.__version__)"
 
-FLAGS="--served-model-name nemotron-3.5-super-vl --tensor-parallel-size 4 --trust-remote-code --gpu-memory-utilization 0.85 --max-num-seqs 32 --max-model-len 16384 --reasoning-parser nemotron_v3 --port 8000 --generation-config auto"
+FLAGS="--served-model-name nemotron-3.5-super-vl --tensor-parallel-size 4 --trust-remote-code --gpu-memory-utilization 0.85 --max-num-seqs 32 --max-model-len 32768 --reasoning-parser nemotron_v3 --port 8000 --generation-config auto"
 $V/bin/vllm serve $SNAP $FLAGS > $P/logs/vllm-$SLURM_JOB_ID.log 2>&1 &
 VPID=$!
 trap 'kill $VPID 2>/dev/null || true' EXIT
