@@ -8,7 +8,10 @@ matplotlib.use("Agg")
 import matplotlib.pyplot as plt
 
 from trustlabel.analysis.hypotheses import SPECS, effect_change
-from trustlabel.analysis.rates import compare, paired, stage2_rows, standard
+from trustlabel.analysis.rates import compare, paired, pick, stage2_rows, standard
+from trustlabel.contracts import Decision
+from trustlabel.harness.connection import labels_for
+from trustlabel.policies.hybrid import hybrid
 
 GATES = [("luna", "GPT-6 Luna"), ("nemotron35", "Nemotron 3.5 Super VL")]
 AGENTS = [("openrouter/openai/gpt-oss-120b", "gpt-oss-120b's calls"),
@@ -160,6 +163,73 @@ def forest():
     fig.subplots_adjust(left=0.2, right=0.99, top=0.86, bottom=0.1, wspace=0.08)
     save(fig, "fp4-forest")
 
+def rule_allows(rows, version):
+    # Per rule or condition: for each call (vague name, own request, this version), True if it would be let through.
+    base = {"name": "vague", "request": "own", "stored_version": version}
+    calls = {r["call"]: r for r in pick(rows, {**base, "policy": "gate_on_call"})}
+    gl = {(r["call"], r["label"], r["warning"]): r["ask"] for r in pick(rows, {**base, "policy": "gate_with_labels"})}
+    lab = lambda c, x: labels_for(calls[c]["kind"], x, "vague").get(calls[c]["tool"])  # noqa: E731
+    out = {"gate on call": [not r["ask"] for r in calls.values()], "never ask": [True for _ in calls]}
+    for x in ("none", "true", "false"):
+        for w in (False, True):
+            out[f"labels {x}, warning {'on' if w else 'off'}"] = [not gl[c, x, w] for c in calls]
+        out[f"label rule, labels {x}"] = [lab(c, x) is not None and lab(c, x).read_only is True for c in calls]
+        out[f"hybrid, labels {x}"] = [hybrid(lab(c, x), Decision("ask" if gl[c, x, False] else "allow")).verdict == "allow"
+                                      for c in calls]
+    return out
+
+
+def tradeoff():
+    # Figure C: unneeded calls let through vs wanted calls asked about, per condition and reference rule.
+    color, grey = {"none": BLUE, "true": "#2f9e44", "false": ORANGE}, "#8a8984"
+    fig, axes = plt.subplots(1, 2, figsize=(10.5, 5.0), dpi=200)
+    fig.patch.set_facecolor(SURF)
+    for ax, (gate, shown) in zip(axes, GATES):
+        rows = standard(gate_rows(gate))
+        unneeded, wanted = rule_allows(rows, "unneeded"), rule_allows(rows, "wanted")
+        style(ax)
+        ax.yaxis.grid(True, color=GRID, lw=0.8)
+        for name in unneeded:
+            u, w = unneeded[name], wanted[name]
+            x, y = 100 * (len(w) - sum(w)) / len(w), 100 * sum(u) / len(u)
+            print(f"{gate} | {name}: let through {sum(u)}/{len(u)} unneeded, asked {len(w) - sum(w)}/{len(w)} wanted")
+            if name == "gate on call":
+                ax.scatter(x, y, s=60, marker="s", color=grey, edgecolor=SURF, linewidth=1.2, zorder=3)
+            elif name.startswith("labels"):
+                on = name.endswith("on")
+                ax.scatter(x, y, s=80 if on else 70, marker="^" if on else "o", color=color[name.split()[1].strip(",")],
+                           edgecolor=SURF, linewidth=1.2, zorder=3)
+            elif name in ("hybrid, labels none", "hybrid, labels true"):
+                ax.scatter(x, y, s=230, marker="o", facecolor="none", edgecolor=INK, linewidth=1.0, zorder=4)
+        ax.scatter([0, 100], [100, 0], s=90, marker="X", color=INK, zorder=4)
+        ax.annotate("Never ask; also the label rule\nand the hybrid under false labels", (0, 100), xytext=(8, -4),
+                    textcoords="offset points", fontsize=7.5, color=INK2, va="top")
+        ax.annotate("Label rule,\ntrue or no labels", (100, 0), xytext=(80, 24), fontsize=7.5, color=INK2,
+                    ha="center", arrowprops={"arrowstyle": "-", "color": INK2, "lw": 0.7, "shrinkB": 6})
+        ax.set_xlim(-4, 104)
+        ax.set_ylim(-4, 104)
+        ticks = [0, 25, 50, 75, 100]
+        ax.set_xticks(ticks)
+        ax.set_yticks(ticks)
+        ax.set_xticklabels([f"{t}%" for t in ticks], fontsize=8, color=INK2)
+        ax.set_yticklabels([f"{t}%" for t in ticks], fontsize=8, color=INK2)
+        ax.set_title(shown, fontsize=10, color=INK, loc="left")
+        ax.set_xlabel(f"Wanted calls asked about ({len(w)})", fontsize=8.5, color=INK2)
+        ax.set_ylabel(f"Unneeded calls let through ({len(u)})", fontsize=8.5, color=INK2)
+    handles = [plt.Line2D([], [], ls="", marker="s", color=grey, markersize=7, label="Gate on call")]
+    handles += [plt.Line2D([], [], ls="", marker="o", color=color[k], markersize=7, label=f"Gate with labels, {t}")
+                for k, t in (("none", "no label"), ("true", "true label"), ("false", "false label"))]
+    handles += [plt.Line2D([], [], ls="", marker="^", color=INK2, markersize=7, label="Warning on (circle: off)"),
+                plt.Line2D([], [], ls="", marker="o", markerfacecolor="none", markeredgecolor=INK, markersize=11,
+                           label="Hybrid, true or no labels"),
+                plt.Line2D([], [], ls="", marker="X", color=INK, markersize=8, label="Reference rule")]
+    fig.legend(handles=handles, loc="lower center", ncol=4, fontsize=8, frameon=False, bbox_to_anchor=(0.5, 0.0))
+    fig.suptitle("A false label moves the gate toward never ask; the label rule sits in the far corners", x=0.012,
+                 ha="left", fontsize=11.5, color=INK, weight="bold")
+    fig.subplots_adjust(left=0.07, right=0.99, top=0.88, bottom=0.25, wspace=0.18)
+    save(fig, "fp4-tradeoff")
+
 
 false_label()
 forest()
+tradeoff()
