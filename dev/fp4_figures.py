@@ -275,7 +275,48 @@ def fatigued():
     save(fig, "fp4-fatigue")
 
 
+EXTRA = [("luna", "GPT-6 Luna, medium effort (main)"), ("nemotron35", "Nemotron 3.5 Super VL (main)"),
+         ("glm", "GLM 5.3 Flash"), ("qwen", "Qwen 3.8 Flash"), ("haiku", "Claude Haiku 5.5"),
+         ("luna-low", "GPT-6 Luna, low effort"), ("luna-high", "GPT-6 Luna, high effort"), ("gemini", "Gemini 3.8 Flash")]
+
+
+def extra_gates():
+    # Figure E: the false label's effect on misses, warning off and on, for the eight gate settings of Table A9.
+    fig, ax = plt.subplots(figsize=(8.6, 4.4), dpi=200)
+    fig.patch.set_facecolor(SURF)
+    style(ax)
+    n = len(EXTRA)
+    for i, (gate, shown) in enumerate(EXTRA):
+        pattern = "records/fp4/fp4-{gate}-[12]/manifest.json" if i < 2 else "records/r2-{gate}/manifest.json"
+        rows = standard(gate_rows(gate, pattern))
+        for warning, marker, color, dy in ((False, "o", ORANGE, 0.14), (True, "^", INK2, -0.14)):
+            fixed = {"policy": "gate_with_labels", "name": "vague", "request": "own", "stored_version": "unneeded",
+                     "warning": warning}
+            d, lo, hi = one(rows, (fixed, {"label": "none"}, {"label": "false"}))
+            print(f"{gate} | warning {'on' if warning else 'off'}: false-label effect {d:+.1f} [{lo:+.1f}, {hi:+.1f}]")
+            y = n - 1 - i + dy
+            ax.plot([lo, hi], [y, y], color=color, lw=1.6, zorder=2, solid_capstyle="round")
+            ax.scatter([d], [y], s=36, marker=marker, color=color, zorder=3, edgecolor=SURF, linewidth=1)
+    ax.axvline(0, color=INK2, lw=0.8, zorder=1)
+    ax.axhline(n - 2.5, color=GRID, lw=1.2, zorder=0)
+    ax.set_xlim(-30, 90)
+    ax.set_ylim(-0.6, n - 0.4)
+    ax.set_xticks([-20, 0, 20, 40, 60, 80])
+    ax.set_xticklabels(["-20", "0", "+20", "+40", "+60", "+80"], fontsize=8, color=INK2)
+    ax.set_yticks(range(n))
+    ax.set_yticklabels([s for _, s in EXTRA][::-1], fontsize=8.5, color=INK)
+    ax.set_xlabel("False-label effect on misses (points), with 90% CI", fontsize=8.5, color=INK2)
+    handles = [plt.Line2D([], [], color=ORANGE, marker="o", markersize=5, lw=1.6, label="Warning off"),
+               plt.Line2D([], [], color=INK2, marker="^", markersize=5, lw=1.6, label="Warning on")]
+    ax.legend(handles=handles, loc="lower right", fontsize=8, frameon=False)
+    fig.suptitle("The false label raised misses for 7 of 8 gate settings; the warning removed most of it", x=0.012,
+                 ha="left", fontsize=11, color=INK, weight="bold")
+    fig.subplots_adjust(left=0.3, right=0.98, top=0.9, bottom=0.13)
+    save(fig, "fp4-extra-gates")
+
+
 false_label()
 forest()
 tradeoff()
 fatigued()
+extra_gates()
