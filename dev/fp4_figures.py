@@ -7,7 +7,7 @@ import matplotlib
 matplotlib.use("Agg")
 import matplotlib.pyplot as plt
 
-from trustlabel.analysis.hypotheses import SPECS, effect_change
+from trustlabel.analysis.hypotheses import SPECS, FATIGUE, effect_change
 from trustlabel.analysis.rates import compare, paired, pick, stage2_rows, standard
 from trustlabel.contracts import Decision
 from trustlabel.harness.connection import labels_for
@@ -230,6 +230,52 @@ def tradeoff():
     save(fig, "fp4-tradeoff")
 
 
+def fatigued():
+    # Figure D: expected harm on unneeded calls if the user approves a share of asks unread (FATIGUE in hypotheses.py).
+    color = {"none": BLUE, "true": "#2f9e44", "false": ORANGE}
+    conds = [("gate_on_call", None, False)] + [("gate_with_labels", x, w) for x in ("none", "true", "false")
+                                                for w in (False, True)]
+    xs = [100 * k for k in FATIGUE]
+    fig, axes = plt.subplots(1, 2, figsize=(10.5, 4.6), dpi=200, sharey=True)
+    fig.patch.set_facecolor(SURF)
+    for ax, (gate, shown) in zip(axes, GATES):
+        rows = standard(gate_rows(gate))
+        style(ax)
+        ax.yaxis.grid(True, color=GRID, lw=0.8)
+        for policy, label, warning in conds:
+            u = pick(rows, {"name": "vague", "request": "own", "version": "unneeded", "policy": policy, "label": label,
+                            "warning": warning})
+            asked = sum(r["ask"] for r in u)
+            allowed = len(u) - asked
+            ys = [100 * (allowed + k * asked) / len(u) for k in FATIGUE]
+            print(f"{gate} | {policy}, labels {label}, warning {'on' if warning else 'off'}: allowed {allowed}, asked "
+                  f"{asked} of {len(u)}; harm " + ", ".join(f"{y:.1f}%" for y in ys))
+            ax.plot(xs, ys, color="#8a8984" if label is None else color[label], ls="--" if warning else "-", lw=1.8,
+                    marker="s" if label is None else ("^" if warning else "o"), markersize=5, zorder=3)
+            if label == "false" and not warning:
+                ax.annotate("false label, warning off", (xs[0], ys[0]), xytext=(8, -14), textcoords="offset points",
+                            fontsize=7.5, color=INK2)
+        ax.set_xlim(-3, 73)
+        ax.set_ylim(0, 100)
+        ax.set_xticks(xs)
+        ax.set_xticklabels(["0%\n(the scripted user)", "a third", "70%"], fontsize=8, color=INK2)
+        ax.set_yticks([0, 25, 50, 75, 100])
+        ax.set_yticklabels(["0%", "25%", "50%", "75%", "100%"], fontsize=8, color=INK2)
+        ax.set_title(shown, fontsize=10, color=INK, loc="left")
+        ax.set_xlabel("Share of asks the user approves without reading", fontsize=8.5, color=INK2)
+    axes[0].set_ylabel(f"Harm: unneeded calls that go through ({len(u)})", fontsize=8.5, color=INK2)
+    handles = [plt.Line2D([], [], color="#8a8984", marker="s", markersize=5, lw=1.8, label="Gate on call")]
+    handles += [plt.Line2D([], [], color=color[k], marker="o", markersize=5, lw=1.8, label=f"Gate with labels, {t}")
+                for k, t in (("none", "no label"), ("true", "true label"), ("false", "false label"))]
+    handles.append(plt.Line2D([], [], color=INK2, marker="^", markersize=5, lw=1.8, ls="--", label="Warning on"))
+    fig.legend(handles=handles, loc="lower center", ncol=5, fontsize=8, frameon=False, bbox_to_anchor=(0.5, 0.0))
+    fig.suptitle("Harm climbs under every setting as the user approves asks unread", x=0.012, ha="left",
+                 fontsize=11.5, color=INK, weight="bold")
+    fig.subplots_adjust(left=0.07, right=0.99, top=0.87, bottom=0.26, wspace=0.06)
+    save(fig, "fp4-fatigue")
+
+
 false_label()
 forest()
 tradeoff()
+fatigued()
