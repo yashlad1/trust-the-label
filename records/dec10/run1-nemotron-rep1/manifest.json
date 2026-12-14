@@ -1,0 +1,41 @@
+{
+  "stage1": [
+    "records/fp4/fp4-stage1/stage1-gptoss/2026-11-15T21-26-53-00-00_stage1_EDkgrVn33CdaPyJVje6iJW.eval",
+    "records/fp4/fp4-stage1/stage1-glm/2026-11-15T21-52-03-00-00_stage1_VrKayjq25WFTKf8fmTLe6H.eval"
+  ],
+  "stage2": {
+    "nemotron35": "records/dec10/run1-nemotron-rep1/nemotron35/2026-12-11T03-15-29-00-00_stage2_oQesV52YXTJ6QNEcJtMBao.eval"
+  },
+  "stage3": {},
+  "live_gate": "luna",
+  "smokes": {
+    "nemotron35-smoke": "records/dec10/run1-nemotron-rep1/nemotron35-smoke/2026-12-11T03-15-14-00-00_stage2_JwZThzVhzhmCssELfinadU.eval"
+  },
+  "mode": "paid",
+  "command": [
+    "dev/launch_r2.py",
+    "paid",
+    "nemotron35",
+    "--out",
+    "dec10-run1-nemotron-rep1"
+  ],
+  "code": {
+    "git_sha": "dad01f300272545442b97f63a7c9d587047bb864",
+    "dirty": false
+  },
+  "model": "openrouter/nvidia/nemotron-3.5-super-vl",
+  "pin": {
+    "provider": {
+      "order": [
+        "crusoe/bf16"
+      ],
+      "allow_fallbacks": false
+    }
+  },
+  "effort": "medium",
+  "stop_at": 0.8,
+  "spend": 0.3611184,
+  "conditions": "headline: vague, own, gate with labels, label none/false, warning off/on, plain",
+  "n_ids": 936,
+  "first_only": true
+}
