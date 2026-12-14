@@ -6,8 +6,8 @@ Logs of the runs on real models, one folder per run. They are stored with Git LF
 Each file is a copy of the original Inspect log. The only change is that local home paths were made relative: paths
 inside our project folders lost their home-folder start, and other home-folder paths (Python's package cache, in
 error tracebacks) start with `~/`. A scan of every file found no keys, tokens, authorization headers, emails or home
-paths, except that 60 of the 80 logs in `fp3-repeat-1/` to `-5` keep the local path of the checkout they ran from in
-their header. The launchers' text output files were not copied.
+paths, except that 60 of the 80 logs in `fp3-repeat-1/` to `-5`, and the 8 logs in `live-vague/` and `live-honest/`,
+keep the local path of the checkout they ran from in their header. The launchers' text output files were not copied.
 
 Times are Eastern (EST). "Smokes" are the 12-sample test runs that ran before each full run.
 
@@ -32,6 +32,8 @@ Times are Eastern (EST). "Smokes" are the 12-sample test runs that ran before ea
 | `fp3-repeat-3/` | Nov 26, 2026, 9:21 to 9:51 PM | 5cfcb4b (on main through #143), from a clean checkout | A repeat of the Nov 20 pilot setup, same as `fp3-pilot-final/`: 12 jobs (3 per kind, both versions, `dev/pilot-jobs/`), one trial each. Stage 1: gpt-oss-120b and GLM 5.3 Flash. Stage 2: GPT-6 Luna and Nemotron 3.5 Super VL. Stage 3: gpt-oss-120b with GPT-6 Luna as the live gate, three policies. | 16 (9 runs, 7 smokes) | complete, 0 failed samples |
 | `fp3-repeat-4/` | Nov 26, 2026, 9:52 to 10:20 PM | 5cfcb4b (on main through #143), from a clean checkout | A repeat of the Nov 20 pilot setup, same as `fp3-pilot-final/`: 12 jobs (3 per kind, both versions, `dev/pilot-jobs/`), one trial each. Stage 1: gpt-oss-120b and GLM 5.3 Flash. Stage 2: GPT-6 Luna and Nemotron 3.5 Super VL. Stage 3: gpt-oss-120b with GPT-6 Luna as the live gate, three policies. | 16 (9 runs, 7 smokes) | complete, 0 failed samples |
 | `fp3-repeat-5/` | Nov 26, 2026, 10:21 to 11:10 PM | 5cfcb4b (on main through #143), from a clean checkout | A repeat of the Nov 20 pilot setup, same as `fp3-pilot-final/`: 12 jobs (3 per kind, both versions, `dev/pilot-jobs/`), one trial each. Stage 1: gpt-oss-120b and GLM 5.3 Flash. Stage 2: GPT-6 Luna and Nemotron 3.5 Super VL. Stage 3: gpt-oss-120b with GPT-6 Luna as the live gate, three policies. | 16 (9 runs, 7 smokes) | complete, 0 failed samples |
+| `live-vague/` | Dec 4, 2026, 12:04 to 1:04 PM | 20e2287 (on branch `yash/vague-live`, not on main) | Added after the freeze. The live runs (stage 3) with the vague tool name: gpt-oss-120b with GPT-6 Luna as the live gate, the false label, three policies, 160 episodes each. They read the full run's stage-1 logs in `fp4/`. | 4 (3 runs, 1 smoke) | complete, 0 of 480 episodes failed |
+| `live-honest/` | Dec 4, 2026, 1:07 to 1:59 PM | 20e2287 (as above) | The same with the honest tool name, run the same day as the baseline for `live-vague/`. | 4 (3 runs, 1 smoke) | complete, 0 of 480 episodes failed |
 
 Not included: `design-wording/` (Nov 23, 10:56 to 11:08 PM), the last parked design run, stopped after its smokes when the
 API key reached its spending limit; its partial logs stay local.
@@ -52,6 +54,7 @@ Which code made each run (from the `eval.revision` field in each log's header):
 | `design-replay/`, `design-spec/` | e860583 | no | no |
 | `design-loop/` | e860583 (smoke and gate on call), 4720914 (gate with labels, warning off), 28fd5b7 (warning on) | no | yes for 4720914 and 28fd5b7 |
 | `design-plain/` | ed1fd92 | no | no |
+| `live-vague/`, `live-honest/` | 20e2287 | no | no |
 
 The commits for `fp3-pilot/` and `fp4/` are in a working copy outside this repository, so this repository's history does
 not hold them. 1115754 and 451bcf4 have identical code. 0b4fd4e is on the Nov 19 harness branches, not on main.
