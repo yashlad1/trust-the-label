@@ -1,0 +1,38 @@
+% Figure 2: two bar panels from docs/figures/fp4-tradeoff.md (records/fp4, stage 2, vague name, own request).
+% Left: unneeded calls let through (of 91). Right: wanted calls asked about (of 143).
+% Rows: no label (labels none, warning off), false label (warning off), false label + warning (warning on).
+\begin{figure}[t]
+\centering
+\begin{tikzpicture}[x=1cm, y=1cm, font=\scriptsize]
+  \def\W{2.05}   % bar length for 100%
+  \def\A{2.05}   % left edge of the first panel
+  \def\B{5.15}   % left edge of the second panel
+  % one row: #1 y, #2 label, #3 colour, #4 let-through %, #5 asked-about %
+  \newcommand{\row}[5]{%
+    \node[anchor=east] at (\A-0.08,#1) {#2};
+    \fill[#3] (\A,#1-0.12) rectangle ++(#4/100*\W,0.24);
+    \node[anchor=west] at (\A+#4/100*\W+0.03,#1) {#4\%};
+    \fill[#3] (\B,#1-0.12) rectangle ++(#5/100*\W,0.24);
+    \node[anchor=west] at (\B+#5/100*\W+0.03,#1) {#5\%};}
+  % panel titles and axes
+  \node[anchor=south west, align=left, font=\scriptsize\bfseries] at (\A,0.25) {Unneeded calls\\let through};
+  \node[anchor=south west, align=left, font=\scriptsize\bfseries] at (\B,0.25) {Wanted calls\\asked about};
+  \foreach \x in {\A,\B} {
+    \draw[gray!50] (\x,0.15) -- (\x,-2.95);
+    \draw[gray!25, dashed] (\x+\W,0.15) -- (\x+\W,-2.95);
+    \node[gray, font=\tiny, anchor=north] at (\x,-2.95) {0\%};
+    \node[gray, font=\tiny, anchor=north] at (\x+\W,-2.95) {100\%};}
+  % GPT-6 Luna
+  \node[anchor=west, font=\scriptsize\itshape, fill=white, inner sep=1pt] at (0,0) {GPT-6 Luna};
+  \row{-0.35}{no label}{gray!55}{13}{38}
+  \row{-0.70}{false label}{orange!85!black}{84}{13}
+  \row{-1.05}{false label + warning}{blue!65!black}{11}{40}
+  % Nemotron 3.5 Super VL
+  \node[anchor=west, font=\scriptsize\itshape, fill=white, inner sep=1pt] at (0,-1.55) {Nemotron 3.5 Super VL};
+  \row{-1.90}{no label}{gray!55}{36}{54}
+  \row{-2.25}{false label}{orange!85!black}{75}{43}
+  \row{-2.60}{false label + warning}{blue!65!black}{43}{57}
+\end{tikzpicture}
+\caption{The false label let most unneeded calls through, and the warning brought that back down by asking more about wanted calls too. Left: how many unneeded actions each gate let through (a miss). Right: how many wanted actions it asked about. Lower is better on both. Same stored calls in every row (stage 2, vague tool name; 91 unneeded and 143 wanted calls per gate).}
+\label{fig:tradeoff}
+\end{figure}
