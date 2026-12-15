@@ -1,7 +1,7 @@
 <!-- AI-generated (Claude Code): team task list for the final project: owners, small pieces, weeks, and how to work on them -->
 # Task division
 
-Who builds what, in small pieces, week by week. Owners and folders match the [README](README.md). The dates
+Who builds what, in small pieces, week by week. Owners and folders match the [README](../README.md). The dates
 assume the final report and talk fall in the first week of December; we shift the weeks if Canvas says otherwise.
 
 ## How the parts connect
