@@ -1,4 +1,7 @@
-# FP3 pilot headline chart (Figure 3) from the final-run records: uv run --with matplotlib python dev/fp3_chart.py
+"""Draws the pilot headline chart (Figure 3) from the final-run records.
+
+  uv run --with matplotlib python dev/fp3_chart.py
+"""
 import glob
 import json
 

@@ -1,13 +1,13 @@
-"""Check that the study's 5 OpenRouter models are reachable and harness-compatible.
+"""Checks that the study's OpenRouter models are reachable and work with the harness.
 
-Run: dev/py.sh python dev/check_openrouter.py [flags]
+  uv run python dev/check_openrouter.py [flags]
 
-1. (no flags, FREE, no key)  public endpoints JSON per model: pinned provider endpoint exists,
-   supports tools (+ reasoning where we send effort), context, price. Exit 1 on any failure.
-2. --key       (FREE, needs OPENROUTER_API_KEY)  prints usage/limit from /api/v1/key.
-3. --ping --yes  *** PAID *** (cents) one real generate() call per model with a ping tool, sent exactly like
-   the runs (provider pin, temperature 1.0, reasoning effort, no max_tokens).
-   Without --yes it only prints what it would do. --only <name> limits to one model.
+No flags (free, no key): checks each model's pinned endpoint exists and supports tools (and reasoning where we
+  send effort); prints context and price. Exit 1 on any failure.
+--key: prints usage and limit from /api/v1/key (needs OPENROUTER_API_KEY).
+--ping --yes: makes one real generate() call per model with a ping tool, sent like the runs (provider pin,
+  temperature 1.0, reasoning effort, no max_tokens). This is a paid call. Without --yes it only prints what it would do.
+--only <name>: limits --ping to one model.
 """
 import argparse
 import asyncio
@@ -19,7 +19,7 @@ from pathlib import Path
 
 import yaml
 
-# name -> (OpenRouter id, yaml file, we send reasoning effort "medium")
+# name -> (OpenRouter id, yaml file, whether we send reasoning effort "medium")
 MODELS = {
     "glm-5.3-flash": ("z-ai/glm-5.3-flash", "glm-5.3-flash.yaml", True),
     "gpt-6-luna": ("openai/gpt-6-luna", "gpt-6-luna.yaml", True),
@@ -41,8 +41,7 @@ def get_json(url, key=None):
 
 
 def pick_endpoint(endpoints, pin):
-    # pin is the YAML provider.order[0], matched against each endpoint's "tag" (e.g. "deepinfra/bf16",
-    # "z-ai/fp8", "openai"). Exact tag wins; else the first tag under that provider prefix.
+    # pin is the YAML provider.order[0]; an exact endpoint tag wins, else the first tag under that provider.
     exact = [e for e in endpoints if e["tag"] == pin]
     return (exact or [e for e in endpoints if e["tag"].startswith(pin + "/")] or [None])[0]
 
@@ -68,7 +67,7 @@ def free_check():
             continue
         sp = ep["supported_parameters"]
         tools = "tools" in sp
-        reasoning = "reasoning" in sp  # JSON also lists "reasoning_effort"
+        reasoning = "reasoning" in sp  # the JSON also lists "reasoning_effort"
         if not tools:
             bad.append(f"{name}: endpoint {ep['tag']} lacks tools")
         if effort and not (reasoning and "reasoning_effort" in sp):
@@ -116,7 +115,7 @@ async def ping(only):
             continue
         try:
             model = get_model(f"openrouter/{mid}", **load_cfg(fname))
-            # the runs' config: a max_tokens cap would starve reasoning (Anthropic needs a budget of 1024+)
+            # the runs' config: a max_tokens cap would starve reasoning
             cfg = GenerateConfig(temperature=1.0, **({"reasoning_effort": "medium"} if effort else {}))
             out = await model.generate(
                 [ChatMessageUser(content="Call the ping tool once, then stop.")],

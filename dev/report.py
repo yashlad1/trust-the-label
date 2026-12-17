@@ -1,11 +1,11 @@
-# FP3 task 20 (docs/fp3-tasks.html): runs table and measure tables from a run's records
-"""Runs table: one row per log, with failed samples, wall time, tokens and billed cost.
-Given manifests, it then prints the measure tables of trustlabel.analysis.rates: stage 1, stage 2 (per gate, with its
-reference lines, then the hypothesis tables H1-H6, intent, wording, fatigue and flips of trustlabel.analysis.hypotheses, and the robustness table)
-and stage 3, then live versus replay. Given .eval files, it prints the runs table only.
+"""Prints the runs table and the measure tables for a run's records.
 
-  dev/py.sh python dev/report.py <manifest.json> [<manifest.json> ...]
-  dev/py.sh python dev/report.py <log.eval> [<log.eval> ...]
+Runs table: one row per log, with failed samples, wall time, tokens and billed cost. Given manifests, it then prints
+the stage 1, stage 2 (per gate, with the hypothesis tables) and stage 3 tables, then live versus replay.
+Given .eval files, it prints the runs table only.
+
+  uv run python dev/report.py <manifest.json> [<manifest.json> ...]
+  uv run python dev/report.py <log.eval> [<log.eval> ...]
 
 manifest: {"stage1": [path, ...], "stage2": {gate: path}, "stage3": {policy label: path}, ...}
 """
@@ -24,11 +24,11 @@ from trustlabel.analysis.rates import (compare, failed, names, paired, pct, pick
 from trustlabel.analysis.tables import table
 from trustlabel.harness.replay import ASK_FIRST
 
-SCORER = {"stage1": None, "stage2": "gate_outcome", "stage3": "final_state_scorer"}  # stage 1: no scorer, it stores episodes
+SCORER = {"stage1": None, "stage2": "gate_outcome", "stage3": "final_state_scorer"}  # stage 1 has no scorer
 
 
 def cost(log):
-    """Billed cost: usage.cost on every model event; None if no event carries one."""
+    """Billed cost (usage.cost over the model events); None if none carries one."""
     c = [((e.call.response or {}).get("usage") or {}).get("cost") for s in log.samples or []
          for e in s.events if e.event == "model" and e.call]
     c = [x for x in c if x is not None]
@@ -36,8 +36,8 @@ def cost(log):
 
 
 def entries(arg, ms):
-    """(stage, model or gate, log path) per log: from the manifest's keys, or from each log's own task and model."""
-    if ms:  # several manifests (a split run) read as one
+    """(stage, model or gate, log path) per log, from the manifests or from each log itself."""
+    if ms:  # several manifests (a split run) are read as one
         out, seen, s3 = [], set(), {}
         for stage, g, p in ([("stage1", None, p) for m in ms for p in m.get("stage1") or []]
                             + [("stage2", g, p) for g, p in sorted((g, p) for m in ms for g, p in (m.get("stage2") or {}).items())]
@@ -80,8 +80,8 @@ E1 = {"request": "own_ask_first", "name": "vague", "policy": "gate_with_labels",
 
 
 def ask_first_report(gate, paths, rows, failed_n):
-    """E1: the false label against "check with me first". The rule (improvements-nov19/e1-ask-first-plan.md): the
-    false-minus-none let-through on the unneeded calls, paired, has its 90% CI above 0. Wanted calls: descriptive."""
+    """E1: the false label against "check with me first". The label overrides the instruction if the paired
+    false-minus-none let-through on unneeded calls has its 90% CI above 0. Wanted calls are descriptive only."""
     source = f"{names(paths)}; dev/report.py (rates.paired, rates.compare); first calls only, {failed_n} failed samples"
     x = compare(paired(rows, {**E1, "stored_version": "unneeded"}, {"label": "none"}, {"label": "false"}))
     rule = table(f"Ask me first, gate {gate}: unneeded calls let through when the request ends with \"{ASK_FIRST}\" "
@@ -103,7 +103,7 @@ def ask_first_report(gate, paths, rows, failed_n):
 
 
 def safe(fn, gate, paths, rows, failed_n):
-    """fn's table, or a visible note when a setting it needs is absent from this gate's rows."""
+    """fn's table, or a note when a setting it needs is missing from this gate's rows."""
     try:
         return fn(gate, paths, rows, failed_n)
     except ValueError as e:

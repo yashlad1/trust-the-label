@@ -1,9 +1,9 @@
 #!/bin/zsh
 # AI-generated (Claude Code): R4 launcher, stage 3 at full size
-# R4: stage 3 at full size, live gate luna then (if the money checks pass) nemotron35. Usage: dev/launch_r4.sh dry|paid
+# R4: stage 3 at full size, live gate luna then (if the money checks pass) nemotron35. Usage: dev/launchers/launch_r4.sh dry|paid
 MODE=$1
-[[ $MODE == dry || $MODE == paid ]] || { echo "usage: dev/launch_r4.sh dry|paid"; exit 1; }
-cd "${0:A:h:h}" || exit 1
+[[ $MODE == dry || $MODE == paid ]] || { echo "usage: dev/launchers/launch_r4.sh dry|paid"; exit 1; }
+cd "${0:A:h:h:h}" || exit 1
 L=logs; [[ $MODE == dry ]] && L=logs/dry
 LUNA=$L/r4-luna; NEMO=$L/r4-nemotron35
 [[ -e $LUNA || -e $NEMO ]] && { echo "STOP: $LUNA or $NEMO exists"; exit 1; }
@@ -36,4 +36,4 @@ PY
 STOP=${CHECK%%|*}; WHY=${CHECK#*|}
 if [[ $MODE == paid && -n $WHY ]]; then echo "SKIP nemotron35: $WHY"; exit 0; fi
 [[ -n $WHY ]] && echo "dry: nemotron35 would be skipped ($WHY); dry run goes on"
-dev/py.sh python -u dev/launch_r4_nemotron.py $MODE $NEMO $COMMON --stop-at $STOP
+dev/py.sh python -u dev/launchers/launch_r4_nemotron.py $MODE $NEMO $COMMON --stop-at $STOP

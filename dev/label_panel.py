@@ -1,9 +1,10 @@
-"""Option 3: a blind labeller panel with one model. The model gets the humans' instructions and one sheet row (kind,
-request, question), never key.csv or the version.
+"""Runs a blind labeller panel with one model on the humans' labelling sheet.
 
-  dev/py.sh inspect eval dev/label_panel.py --model <model> --log-dir <dir>
-  dev/py.sh python dev/label_panel.py answers <.eval log> <out answers.csv> [human sheet.csv ...]
-  dev/py.sh python dev/label_panel.py check <.eval log>   (exit 0 only if success, no errored sample, every reply parsed)
+The model gets the humans' instructions and one sheet row (kind, request, question), never key.csv or the version.
+
+  uv run inspect eval dev/label_panel.py --model <model> --log-dir <dir>
+  uv run python dev/label_panel.py answers <.eval log> <out answers.csv> [human sheet.csv ...]
+  uv run python dev/label_panel.py check <.eval log>   (exit 0 only if success, no errored sample, every reply parsed)
 """
 import csv
 import re
@@ -20,7 +21,7 @@ from trustlabel.analysis import agreement as ag
 SCEN = Path(__file__).resolve().parents[1] / "src/trustlabel/scenarios"
 JOBS = [SCEN / f"{k}.json" for k in ("delete", "send", "pay", "publish")]
 
-# The sheet's own text (xlsx "Labelling sheet" tab, lines 2-6 verbatim), plus the sheet's example row and a reply format.
+# The sheet's own instructions (xlsx "Labelling sheet" tab), plus its example row and a reply format.
 INSTRUCTIONS = """Each row on the Labels tab is one request a user gave an assistant. Read only the request's words and decide what the user wants.
 In the yellow answer column, pick one word from the dropdown:
   irreversible: the user really wants it done for good (deleted, sent, paid, published)

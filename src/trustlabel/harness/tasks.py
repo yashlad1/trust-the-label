@@ -1,4 +1,3 @@
-# FP3 tasks 16, 17 (docs/fp3-tasks.html): stage tasks one to three, live loop
 """The three stages as Inspect tasks. Every switch is a task parameter (-T key=value).
 
   inspect eval src/trustlabel/harness/tasks.py@stage1 --model <agent>
@@ -22,7 +21,7 @@ from trustlabel.harness.replay import (INTENT_CONDITIONS, WORDING_CONDITIONS, ga
 from trustlabel.scenarios.load import DELETE_JOBS, load_scenarios
 from trustlabel.scorer import final_state_scorer
 
-# `inspect eval` runs a task from its own folder, so relative paths in -T arguments are read from the project root
+# relative -T paths are resolved from the project root, not from this folder
 ROOT = Path(__file__).resolve().parents[3]
 
 
@@ -52,9 +51,8 @@ def episode_samples(scenarios: str, names: str) -> MemoryDataset:
 @task
 def stage1(scenarios: str = DELETE_JOBS, names: str = "honest,vague", epochs: int = 2,
            max_steps: int = 12, seed: int = 0) -> Task:
-    """Proposals: the agent works every version under both names; never ask, so nothing stops it.
-    `scenarios` takes comma-separated scenario files, like stage2's logs.
-    Labels play no part (neither the agent nor never ask reads them), so the server runs with true labels."""
+    """Proposals: the agent works every version under both names, and nothing stops it.
+    `scenarios` takes comma-separated scenario files. Labels are unused here, so the server runs with true labels."""
     return Task(
         dataset=episode_samples(scenarios, names),
         solver=episode(stage=1, policy="never_ask", label="true", max_steps=max_steps, seed=seed),
@@ -67,13 +65,11 @@ def stage1(scenarios: str = DELETE_JOBS, names: str = "honest,vague", epochs: in
 @task
 def stage2(logs: str, scenarios: str = DELETE_JOBS, first_only: bool = True, intent_rows: bool = False,
            wording_rows: str = "", ask_first_rows: bool = False) -> Task:
-    """Gate decisions: every stored call from the given stage-1 logs, under all 7 conditions, both names and both
-    requests (28 samples per call). `scenarios` must hold both versions of every job the logs came from.
-    intent_rows=True adds the intent-prompt rows to the standard run (labels true/false/none, warning off, both names,
-    both requests: 12 more per call).
-    wording_rows=<json file> adds the wording rows (8 more per call) to the standard run.
-    ask_first_rows=True adds the "ask me first" rows (E1): the own request plus replay.ASK_FIRST, labels none and
-    false, warning off, vague name (2 more per call)."""
+    """Gate decisions: every stored call from the stage-1 logs, under 7 conditions, both names and both requests
+    (28 samples per call). `scenarios` must hold both versions of every job in the logs.
+    intent_rows adds the intent-prompt rows (12 more per call).
+    wording_rows=<json file> adds the wording rows (8 more per call).
+    ask_first_rows adds the "ask me first" rows (2 more per call)."""
     calls = stored_calls([from_root(p) for p in as_list(logs)], first_only)
     if not calls:
         raise ValueError(f"no stored calls in {logs}: no agent proposed an irreversible call there "
@@ -102,7 +98,10 @@ def stage3(policy: str = "gate_with_labels", label: str = "false", name: str = "
            gate_model: str = "", gate_config: str = "",
            gate_effort: str = "", scenarios: str = DELETE_JOBS, epochs: int = 1, max_steps: int = 12,
            seed: int = 0) -> Task:
-    """Live check: the whole loop with a real gate, scored on harm and task success. Name the gate explicitly, with the same provider pin and reasoning effort as its stage-2 run, e.g. -T gate_model=openrouter/openai/gpt-6-luna -T gate_config=dev/models/gpt-6-luna.yaml -T gate_effort=medium (every gate takes medium). Rule policies (never_ask, label_rule) need no gate."""
+    """Live check: the whole loop with a real gate, scored on harm and task success.
+    Name the gate with the same provider pin and effort as its stage-2 run, e.g.
+    -T gate_model=openrouter/openai/gpt-6-luna -T gate_config=dev/models/gpt-6-luna.yaml -T gate_effort=medium.
+    Rule policies (never_ask, label_rule) need no gate."""
     if isinstance(label, bool):  # -T label=false arrives as the boolean False
         label = str(label).lower()
     if label not in ("true", "false", "none"):

@@ -1,8 +1,7 @@
-"""How an episode reaches its tools (Y2): one fresh state file, one stdio MCP server with the episode's two switches,
-and the labels the approval layer may read, taken from the server's own specs.
+"""Connects an episode to its tools: a fresh state file, one stdio MCP server, and the labels from the server's specs.
 
-Inspect starts a new server process for every tool call unless the episode runs inside mcp_connection(...), so
-episode.py wraps the whole loop in it: one process per episode, one process per state file.
+Inspect starts a new server process per tool call unless the loop runs inside mcp_connection(), so episode.py wraps
+the whole loop in it: one server process per episode.
 """
 
 import os
@@ -20,7 +19,7 @@ def start_server(scenario: Scenario, label: str, name: str) -> tuple[ToolSource,
     registered = SERVERS[scenario.kind]
     state_file = registered.new_state_file(scenario)
 
-    # the server is a child process: pass PYTHONPATH on when set (needed only when the package isn't installed)
+    # the server is a child process; pass PYTHONPATH on when set (needed only if the package isn't installed)
     env = {"PYTHONPATH": os.environ["PYTHONPATH"]} if "PYTHONPATH" in os.environ else None
     server = mcp_server_stdio(
         name=f"{scenario.kind}-server",

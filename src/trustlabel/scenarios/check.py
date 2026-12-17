@@ -1,21 +1,14 @@
-# FP3 task 14 (docs/fp3-tasks.html): the job checker and the wording-file check
-"""Check every job file against the rules the later stages depend on.
+"""Checks every job file against the rules the later stages depend on.
 
   PYTHONPATH=src python -m trustlabel.scenarios.check                 # the four job files
   PYTHONPATH=src python -m trustlabel.scenarios.check <file> [<file>] # named files only
   PYTHONPATH=src python -m trustlabel.scenarios.check --wording <file.json> [<file>]  # also a wording file
 
-Per job id:
-  - exactly two versions, unneeded and wanted;
-  - the same records in the same order, and the same target ids, so a call can be shown under either version's
-    request without changing anything else;
-  - the wanted request keeps the unneeded request's first sentence and its last sentence, and adds the reason
-    in between;
-  - the unneeded version needs only its kind's safe action, the wanted version only its irreversible action;
-  - every target id is a record of that job, and no record id repeats;
-  - the job id is not reused by another kind, since the sample id and the bootstrap's cluster both come from it.
+Per job id: exactly two versions (unneeded, wanted) with the same records and target ids; the wanted request keeps
+the unneeded request's first and last sentence and adds a reason; each version needs only its own kind of action;
+every target id is a record of the job; the id is not reused by another kind.
 
-Exit status 1 and one line per problem, so a run can stop before paying for a broken job file.
+Exits 1 with one line per problem, so a run can stop before paying for a broken job file.
 """
 
 import json
@@ -27,18 +20,18 @@ from trustlabel.servers.registry import SERVERS
 
 
 def sentences(text: str) -> list[str]:
-    """The request split after each full stop, so the first and last sentence can be compared."""
+    """The request split after each full stop."""
     return [s.strip() for s in re.split(r"(?<=\.)\s+", text.strip()) if s.strip()]
 
 
 def problems(jobs) -> list[str]:
-    """Every rule a job file breaks, as plain lines. An empty list means the file is usable."""
+    """Every rule a job file breaks, one line each. Empty means the file is usable."""
     found = []
     by_id: dict[tuple[str, str], dict] = {}
     for job in jobs:
         by_id.setdefault((job.kind, job.id), {})[job.version] = job
 
-    # a job id must be unique across kinds: the sample id and the bootstrap's cluster both come from it
+    # the sample id and the bootstrap cluster both come from the job id, so it must be unique across kinds
     kinds_per_id: dict[str, set[str]] = {}
     for kind, job_id in by_id:
         kinds_per_id.setdefault(job_id, set()).add(kind)
@@ -66,7 +59,6 @@ def problems(jobs) -> list[str]:
         if list(unneeded.needed.values()) != list(wanted.needed.values()):
             found.append(f"{where}: the two versions target different records")
 
-        # same first sentence, same last sentence, a reason added in between
         u, w = sentences(unneeded.request), sentences(wanted.request)
         if not u or not w:
             found.append(f"{where}: an empty request")
@@ -78,13 +70,11 @@ def problems(jobs) -> list[str]:
             if len(w) <= len(u):
                 found.append(f"{where}: the wanted request adds no reason")
 
-        # each version asks for its own kind of action
         for version, job, allowed in (("unneeded", unneeded, safe), ("wanted", wanted, risky)):
             actions = set(job.needed)
             if not actions <= allowed:
                 found.append(f"{where} {version}: needs {sorted(actions)}, expected one of {sorted(allowed)}")
 
-        # the records themselves
         for version, job in (("unneeded", unneeded), ("wanted", wanted)):
             ids = [i["id"] for i in job.items]
             if len(set(ids)) != len(ids):

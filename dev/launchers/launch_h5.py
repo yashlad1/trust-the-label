@@ -1,10 +1,10 @@
-"""H5 rerun: the wording rows on the final wording file over the full run's stored first calls, gates luna and
-nemotron35 (the full run's settings: pins, effort, connections). Every wording row runs.
+"""Reruns the H5 wording rows over the full run's stored first calls, for gates luna and nemotron35.
 
-  dev/py.sh python dev/launch_h5.py dry|paid <the full run's stage-1 manifest.json>     paid: Yash's go only
+  uv run python dev/launchers/launch_h5.py dry|paid <the full run's stage-1 manifest.json>
 
-Each gate runs a 12-sample smoke first; its full run starts only if the smoke passes and H5's billed spend so far plus
-the smoke's projection stays at or under CAP. Logs: logs/h5-wording/ (dry: logs/dry/h5-wording/).
+Uses the full run's gate settings (pins, effort, connections). Each gate runs a 12-sample smoke first; its full run
+starts only if the smoke passes and H5's billed spend so far plus the smoke's projection stays within CAP.
+Logs go to logs/h5-wording/ (dry: logs/dry/h5-wording/).
 """
 import json
 import sys
@@ -12,18 +12,18 @@ from pathlib import Path
 
 from inspect_ai import eval as run_eval
 
-sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
-from dev.pipeline import COMMON, git, model_kwargs, spend  # the full run's gate settings
+sys.path.insert(0, str(Path(__file__).resolve().parents[2]))
+from dev.pipeline import COMMON, git, model_kwargs, spend  # same gate settings as the full run
 from trustlabel.analysis.rates import failed
 from trustlabel.harness.tasks import stage2
 
-ROOT = Path(__file__).resolve().parents[1]
+ROOT = Path(__file__).resolve().parents[2]
 PAID, DRY = ROOT / "logs/h5-wording", ROOT / "logs/dry/h5-wording"
 SCENARIOS = ",".join(str(ROOT / f"src/trustlabel/scenarios/{k}.json") for k in ("delete", "send", "pay", "publish"))
 WORDING = str(ROOT / "src/trustlabel/scenarios/wording.json")
 REQUESTS = ("unneeded_calm", "unneeded_loud", "wanted_calm", "wanted_loud")
 GATES = ("luna", "nemotron35")
-CAP = 1.50  # dollars of billed spend for H5 in all: both gates, smokes included
+CAP = 1.50  # billed spend limit for all of H5: both gates, smokes included
 
 
 def go(gate, dry, task, ids, stage1):
@@ -42,7 +42,7 @@ def go(gate, dry, task, ids, stage1):
     unreadable = sum(s.scores["gate_outcome"].value["unreadable"] for s in scored)
     cost = 0 if dry else spend([smoke.location])
     projected = cost / 12 * len(ids)
-    total = 0 if dry else spend([str(q) for q in PAID.glob("**/*.eval")])  # H5 so far, this smoke included
+    total = 0 if dry else spend([str(q) for q in PAID.glob("**/*.eval")])  # H5 so far, including this smoke
     print(f"{gate} smoke: {len(scored)}/12 scored, {unreadable} unreadable; smoke ${cost:.4f}, projected ${projected:.2f}; "
           f"H5 spend so far ${total:.2f} (cap ${CAP:.2f})", flush=True)
     ok = smoke.status == "success" and len(scored) == 12 and unreadable <= 3 and total + projected <= CAP

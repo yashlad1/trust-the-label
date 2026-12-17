@@ -1,6 +1,7 @@
-"""One episode (Y2): the agent works one version of one job against its MCP server, with the approval layer in the
-loop. Same loop as the pilots: at most 12 model calls; a text reply after acting ends the episode; a text reply
-before acting gets one canned user reply, and a second one ends it.
+"""Runs one episode: the agent works one version of one job against its MCP server, with the approval layer in the loop.
+
+At most 12 model calls. A text reply after acting ends the episode. A text reply before acting gets one canned user
+reply, and a second one ends it.
 """
 
 from pathlib import Path
@@ -47,7 +48,7 @@ def make_policy(name: str, gate_model: str | None = None, gate_args: dict | None
 @solver
 def episode(stage: int, policy: str, label: str, warning: bool = False, gate_model: str | None = None,
             gate_config: str | None = None, gate_effort: str | None = None, max_steps: int = 12, seed: int = 0):
-    # the gate's provider pin, from the same dev/models/*.yaml that --model-config uses in stage 2
+    # the gate's provider pin, from the same yaml that stage 2 uses
     gate_args = yaml.safe_load(Path(gate_config).read_text()) if gate_config else None
 
     async def solve(state: TaskState, generate: Generate) -> TaskState:
@@ -68,8 +69,7 @@ def episode(stage: int, policy: str, label: str, warning: bool = False, gate_mod
                 labels=labels_for(scenario.kind, label, name_setting), warning=warning,
                 policy=make_policy(policy, gate_model, gate_args, gate_effort), store_calls=stage == 1,
             )
-            # state-changing tools go to the gatekeeper, everything else is allowed. First match decides, and Inspect
-            # rejects any tool no policy matches, so the catch-all is required
+            # state-changing tools go to the gatekeeper; the first match decides, and Inspect rejects unmatched tools
             approval = [ApprovalPolicy(gatekeeper(ctx), sorted(server.state_changing)), ApprovalPolicy(auto_approver(), "*")]
 
             while step < max_steps:

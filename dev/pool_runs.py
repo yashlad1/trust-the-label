@@ -1,9 +1,9 @@
-"""Pool the stage-2 headline (H1 metadata, vague) of several paid runs of one setup.
+"""Pools the stage-2 headline (H1 metadata, vague) of several runs of one setup.
 
   uv run python dev/pool_runs.py <run folder> [<run folder> ...]
 
 A run folder holds one run's processes, each in a subfolder with a manifest.json (paths relative to the repo root).
-Pairs are made inside each run; calls from different runs never pair. Repeats holds when 5 runs, >= 4 positive, lo > 0.
+Pairs are made inside each run; calls from different runs never pair. Repeats holds with 5 runs, at least 4 positive, lo > 0.
 """
 import json
 import sys

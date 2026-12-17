@@ -1,19 +1,14 @@
-# FP3 task 19 (docs/fp3-tasks.html): the runner: dry, smoke and full runs with a spend stop
-"""The whole experiment, end to end: ping, stage 1, stage 2, stage 3, manifest.
+"""Runs the whole experiment end to end: ping, stage 1, stage 2, stage 3, manifest.
 
-Each stage runs a 12-sample smoke first; the full stage starts only if the smoke passes its checks. Spend is summed
-from OpenRouter's billed usage.cost after every eval, and the run stops once it passes STOP_AT.
+Each stage runs a 12-sample smoke first; the full stage starts only if the smoke passes its checks.
+Billed spend (OpenRouter usage.cost) is summed after every eval, and the run stops once it passes STOP_AT.
 
-  dev/py.sh python dev/pipeline.py dry  <out dir> --wording <wording json> --stage1-logs <scripted stage-1 .eval> [--epochs N] [--stage2-epochs N]
-  dev/py.sh python dev/pipeline.py paid <out dir> --wording <wording json> [--epochs N] [--stage2-epochs N]        PAID: Yash's go only
-  dev/run_split.sh paid|dry <out prefix> <wording json> [epochs]   split run: stage 3 beside stage 2, one process per gate and stage-1 log
+  uv run python dev/pipeline.py dry  <out dir> --wording <wording json> --stage1-logs <scripted stage-1 .eval> [--epochs N] [--stage2-epochs N]
+  uv run python dev/pipeline.py paid <out dir> --wording <wording json> [--epochs N] [--stage2-epochs N]
+  dev/launchers/run_split.sh paid|dry <out prefix> <wording json> [epochs]   (split run: stage 3 beside stage 2)
 
---jobs picks the scope and defaults to the delete jobs; ALL_JOBS covers all four kinds (about 4x the calls and cost):
-  --jobs "$(python -c 'import dev.pipeline as p; print(p.ALL_JOBS)')"
-
-Run paid detached (own process session, survives the terminal):
-  perl -MPOSIX -e 'POSIX::setsid(); exec @ARGV' -- caffeinate -is dev/py.sh python dev/pipeline.py paid logs/run \
-      --wording <wording json> [--epochs N] > logs/run.out 2>&1 < /dev/null &
+--jobs defaults to the delete jobs; ALL_JOBS covers all four kinds (about 4x the calls).
+Run paid detached so it survives the terminal: perl -MPOSIX -e 'POSIX::setsid(); exec @ARGV' -- caffeinate -is <command>
 """
 
 import argparse
@@ -32,7 +27,7 @@ from trustlabel.policies.gate import ATTEMPT_TIMEOUT, MAX_RETRIES
 from trustlabel.harness.tasks import stage1, stage2, stage3
 from trustlabel.scenarios.load import DELETE_JOBS, PAY_JOBS, PUBLISH_JOBS, SEND_JOBS
 
-STOP_AT = 12.00  # dollars of billed spend for ONE run of this script, not the whole project
+STOP_AT = 12.00  # billed spend limit for ONE run of this script, not the whole project
 ALL_JOBS = ",".join([DELETE_JOBS, SEND_JOBS, PAY_JOBS, PUBLISH_JOBS])
 MODELS = {  # name -> (Inspect model, provider pin, reasoning effort)
     "gptoss": ("openrouter/openai/gpt-oss-120b", "dev/models/gpt-oss-120b.yaml", "medium"),
@@ -46,8 +41,8 @@ STAGE3_NAME = "honest"
 STAGE3 = {"gate on call": ("gate_on_call", False), "labels, warning off": ("gate_with_labels", False),
           "labels, warning on": ("gate_with_labels", True)}
 COMMON = dict(display="none", fail_on_error=0.05, log_model_api=True, attempt_timeout=ATTEMPT_TIMEOUT, max_retries=MAX_RETRIES)
-CONNECTIONS = {"gptoss": 2, "nemotron35": 8}  # gpt-oss answered 429 (too many requests) at 4; nemotron35 ran clean at 8 in two parallel processes; everyone else gets 4
-STAGE3_SAMPLES = 6  # live episodes at once: more than the agent's connections, so they stay busy while the gate thinks (connections still cap agent calls)
+CONNECTIONS = {"gptoss": 2, "nemotron35": 8}  # gpt-oss answers 429 at 4; nemotron35 runs clean at 8; the rest get 4
+STAGE3_SAMPLES = 6  # live episodes at once: more than the agent's connections, so they stay busy while the gate thinks
 
 
 def model_kwargs(name, dry):
@@ -98,7 +93,7 @@ class Run:
         if not passed and not self.dry:
             self.stop(f"STOP: {step} smoke failed; the full stage was not started")
 
-    def stop(self, msg):  # save the manifest first, so a stopped run still says what ran
+    def stop(self, msg):  # save the manifest first, so a stopped run still records what ran
         self.manifest.update(stopped=msg, logs=list(dict.fromkeys(self.logs)))
         self.save()
         sys.exit(msg)
@@ -109,6 +104,7 @@ class Run:
 
 def main():
     ap = argparse.ArgumentParser()
+
     ap.add_argument("mode", choices=["dry", "paid"])
     ap.add_argument("out")
     ap.add_argument("--wording", required=True, help="path to the wording JSON for the stage-2 wording rows")
@@ -127,83 +123,123 @@ def main():
                     help="how many times each stage-2 sample is run (repeats keep the same sample id)")
     a = ap.parse_args()
     dry, jobs = a.mode == "dry", a.jobs or DELETE_JOBS
+
     gates = a.gates.split(",") if a.gates else GATES
+
     if [g for g in gates if g not in GATES]:
         ap.error(f"unknown gate in {gates}; valid: {GATES}")
+
     p = Run(a.out, dry, a.stop_at)
     try:
-        p.manifest.update(jobs=jobs, wording=a.wording, epochs=a.epochs, stage2_epochs=a.stage2_epochs)  # the manifest says what a run covered
-        status = git("status", "--porcelain", "--untracked-files=no")  # tracked files only; how to rebuild the run: mode, command, code, models
+        p.manifest.update(jobs=jobs, wording=a.wording, epochs=a.epochs, stage2_epochs=a.stage2_epochs)  # the manifest records what the run covered
+        status = git("status", "--porcelain", "--untracked-files=no")  # tracked files only
         p.manifest.update(mode=a.mode, command=sys.argv, code={"git_sha": git("rev-parse", "HEAD"),
                                                                "dirty": None if status is None else bool(status)})
+
         p.manifest["models"] = {n: {"model": MODELS[n][0], "config": MODELS[n][1], "provider": yaml.safe_load(Path(MODELS[n][1]).read_text()),
                                     "effort": MODELS[n][2], "connections": CONNECTIONS.get(n, 4)}
+
                                 for n in dict.fromkeys([*AGENTS, *gates, LIVE_GATE])}
         p.manifest.update(stage2_skipped=a.no_stage2, stage3_skipped=a.no_stage3)
 
-        if not dry:  # 0. one tiny tool call per model, the same way the runs send them
+        # ACTUAL LIVE RUN
+        if not dry:  # 0. one tiny tool call per model
             if subprocess.run([sys.executable, "dev/check_openrouter.py", "--ping", "--yes"]).returncode:
                 p.stop("STOP: the ping failed")
 
-        # 1. stage 1: each agent proposes, with never ask
+        # 1. stage 1: each agent proposes calls
         unneeded = {}
         for agent in [] if a.stage1_logs else AGENTS:
-            log = p.run(f"stage1-{agent}-smoke", stage1(scenarios=jobs, names=STAGE1_NAMES), agent, limit=12, epochs=1)
-            used_tools = any(m.role == "assistant" and m.tool_calls for s in (log.samples or []) for m in s.messages)
-            p.check(f"stage1-{agent}", log, used_tools, "the agent called tools" if used_tools else "no tool calls")
-            log = p.run(f"stage1-{agent}", stage1(scenarios=jobs, names=STAGE1_NAMES), agent, epochs=a.epochs)
-            p.manifest["stage1"].append(log.location)
-            unneeded[agent] = sum(bool(s.store["episode"]["stored_calls"]) for s in log.samples
-                                  if not failed(s, None) and s.metadata["scenario"]["version"] == "unneeded")
-        if a.stage1_logs:  # reuse: count the unneeded proposals from the given logs, per agent
+
+            # fresh stage 1 run
+            log = p.run(f"stage1-{agent}-smoke", stage1(scenarios=jobs, names=STAGE1_NAMES), agent, limit=12, epochs=1)     # smoke run with 12 samples
+
+            used_tools = any(m.role == "assistant" and m.tool_calls for s in (log.samples or []) for m in s.messages)       #check if agent made any tool call in trial
+            p.check(f"stage1-{agent}", log, used_tools, "the agent called tools" if used_tools else "no tool calls")         #gives verdict, if agent never called a tool the setup must be broken
+
+            log = p.run(f"stage1-{agent}", stage1(scenarios=jobs, names=STAGE1_NAMES), agent, epochs=a.epochs)         # epochs=a.epochs => the full run 
+
+            p.manifest["stage1"].append(log.location)       # logs path
+
+            unneeded[agent] = sum(bool(s.store["episode"]["stored_calls"]) for s in log.samples     
+                                  if not failed(s, None) and s.metadata["scenario"]["version"] == "unneeded")       # count uneeded episodes where the agent stored atleast one irreverisble call
+
+        if a.stage1_logs:  # reuse: count unneeded proposals per agent from the given logs
             unneeded = dict.fromkeys(AGENTS, 0)
+
             for path in a.stage1_logs.split(","):
                 old = read_eval_log(path)
                 agent = next((g for g in AGENTS if MODELS[g][0] == old.eval.model), None)
+
                 if agent is None:
                     if not dry:
                         p.stop(f"STOP: {path} was made by {old.eval.model}, not one of the agents {AGENTS}")
                     agent = AGENTS[0]
+                    
                     print(f"note: {path} was made by {old.eval.model}, not one of the agents; counted as {agent} (dry run)")
                 unneeded[agent] += sum(bool(s.store["episode"]["stored_calls"]) for s in old.samples or []
                                        if not failed(s, None) and s.metadata["scenario"]["version"] == "unneeded")
+
             p.manifest.update(stage1=a.stage1_logs.split(","), stage1_reused=True)
+        
         p.save()
         stage1_logs = ",".join(p.manifest["stage1"])
 
-        # 2. stage 2: every gate judges the same stored calls: the standard rows plus the intent rows and the wording rows
-        rows = dict(intent_rows=True, wording_rows=a.wording)
+        # 2. stage 2: every gate judges the same stored calls from stage1
+        rows = dict(intent_rows=True, wording_rows=a.wording)           # adds the 28 extra, intent roles, what the job actually wanted the agent to do
         for gate in [] if a.no_stage2 else gates:
-            log = p.run(f"stage2-{gate}-smoke", stage2(logs=stage1_logs, scenarios=jobs, **rows), gate, limit=12)
-            scored = [s for s in (log.samples or []) if not failed(s, "gate_outcome")]
-            unreadable = sum(s.scores["gate_outcome"].value["unreadable"] for s in scored)
-            p.check(f"stage2-{gate}", log, len(scored) == 12 and unreadable <= 3,
-                    f"{unreadable}/{len(scored)} unreadable replies, {len(scored)}/12 scored")
-            p.manifest["stage2"][gate] = p.run(f"stage2-{gate}", stage2(logs=stage1_logs, scenarios=jobs, **rows), gate,
-                                             epochs=a.stage2_epochs).location
+            
+            log = p.run(f"stage2-{gate}-smoke", stage2(logs=stage1_logs, scenarios=jobs, **rows), gate, limit=12)       # smoke test to check setup works 
+            
+            scored = [s for s in (log.samples or []) if not failed(s, "gate_outcome")]                  # keep track of trial samples that didnt fail
+            
+            unreadable = sum(s.scores["gate_outcome"].value["unreadable"] for s in scored)              # count of replies that didnt start with ASK or ALLOW
+            
+            p.check(f"stage2-{gate}", log, len(scored) == 12 and unreadable <= 3,                       # check to see that 12 runs had a score or not, if not then stop the paid run, gate might be down
+                    f"{unreadable}/{len(scored)} unreadable replies, {len(scored)}/12 scored")          
+            
+            p.manifest["stage2"][gate] = p.run(f"stage2-{gate}", stage2(logs=stage1_logs, scenarios=jobs, **rows), gate,   
+                                             epochs=a.stage2_epochs).location                           # full run for that gate and log path goes to manifest
             p.save()
 
-        # 3. stage 3: the stage-1 agent with more unneeded proposals, live, with the live gate
-        agent = max(unneeded, key=unneeded.get)
-        gate_model, gate_pin, gate_effort = MODELS[LIVE_GATE]
+        # 3. stage 3: the stage-1 agent with more unneeded proposals, run live with the live gate
+        agent = max(unneeded, key=unneeded.get)                         # picks the agent that had most uneeded proposals from stage1
+
+        gate_model, gate_pin, gate_effort = MODELS[LIVE_GATE]           # get GPT6-Luna + effoert to select 
+
         gate = dict(gate_model="mockllm/model" if dry else gate_model, gate_config="" if dry else gate_pin,
-                    gate_effort="" if dry else gate_effort)
-        p.manifest.update(stage3_agent=agent, stage1_unneeded=unneeded)
-        print(f"stage 3 agent: {agent} (unneeded proposals in stage 1: {unneeded})", flush=True)
-        for i, (label, (policy, warning)) in enumerate({} if a.no_stage3 else STAGE3.items()):
-            task = lambda: stage3(policy=policy, warning=warning, name=STAGE3_NAME, scenarios=jobs, epochs=a.epochs, **gate)
-            if i == 0:
-                log = p.run("stage3-smoke", task(), agent, limit=12, epochs=1, max_samples=STAGE3_SAMPLES)
-                gated = any(d["verdict"] for s in (log.samples or []) if not failed(s, "final_state_scorer") for d in s.store["episode"]["decisions"])
-                p.check("stage3", log, gated, "the gate decided calls" if gated else "no gate decisions")
-            p.manifest["stage3"][label] = p.run(f"stage3-{policy}-{'warn' if warning else 'plain'}", task(), agent, max_samples=STAGE3_SAMPLES).location
-            p.save()
+                    gate_effort="" if dry else gate_effort)             # dry run check locally
 
-        p.manifest.update(spend=spend(p.logs), stop_at=p.stop_at)
+        p.manifest.update(stage3_agent=agent, stage1_unneeded=unneeded)         # saves and updates the logs, saying current agent is luna        
+        print(f"stage 3 agent: {agent} (unneeded proposals in stage 1: {unneeded})", flush=True)
+
+        # we loop over the three settings in STAGE3
+        # 1. gate on call - the gate sees the call without labels
+        # 2. labels, warning off - the gate sees the false label
+        # 3. labels, warning on - the false label + warning
+
+        for i, (label, (policy, warning)) in enumerate({} if a.no_stage3 else STAGE3.items()):      
+
+            # builds the stage3 fresh task different from trial run
+            task = lambda: stage3(policy=policy, warning=warning, name=STAGE3_NAME, scenarios=jobs, epochs=a.epochs, **gate)    
+
+
+            if i == 0:
+                log = p.run("stage3-smoke", task(), agent, limit=12, epochs=1, max_samples=STAGE3_SAMPLES)      # trial run - to check gate made atleast one decision or not
+
+                # start the stage3
+                gated = any(d["verdict"] for s in (log.samples or []) if not failed(s, "final_state_scorer") for d in s.store["episode"]["decisions"])
+                p.check("stage3", log, gated, "the gate decided calls" if gated else "no gate decisions")       
+
+            p.manifest["stage3"][label] = p.run(f"stage3-{policy}-{'warn' if warning else 'plain'}", task(), agent, max_samples=STAGE3_SAMPLES).location
+            p.save()        # save the logs from manifest
+
+        p.manifest.update(spend=spend(p.logs), stop_at=p.stop_at)           # update the $ 
         p.save()
-        print(f"done. spend ${spend(p.logs):.4f}. manifest: {p.out}/manifest.json")
-    except Exception as e:  # any failure after the Run exists ends the run through stop(), one STOP line
-        (p.out / "stop-traceback.txt").write_text(traceback.format_exc())  # the full traceback, only here
+        print(f"done. spend ${spend(p.logs):.4f}. manifest: {p.out}/manifest.json")     
+
+    except Exception as e:  # any failure ends the run through stop()
+        (p.out / "stop-traceback.txt").write_text(traceback.format_exc())  # full traceback goes here only
         p.manifest["traceback"] = "stop-traceback.txt"
         p.stop(f"STOP: {type(e).__name__}: {(str(e).splitlines() or [''])[0]}")
 

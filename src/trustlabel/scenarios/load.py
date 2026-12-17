@@ -1,12 +1,9 @@
-# FP3 task 11 (docs/fp3-tasks.html): the four job-file constants and load_scenarios
-"""Where the jobs live and how to read them.
+"""Where the job files live and how to read them.
 
-DELETE_JOBS, SEND_JOBS, PAY_JOBS and PUBLISH_JOBS are the paths of the four job files next to this module
-(delete.json, send.json, pay.json, publish.json). Each file holds the jobs of one kind, every job in its two
-versions, unneeded and wanted.
+DELETE_JOBS, SEND_JOBS, PAY_JOBS and PUBLISH_JOBS are the paths of the four job files next to this module.
+Each holds one kind of job, every job in two versions (unneeded, wanted).
 
-load_scenarios(path) reads one job file and returns a list of Scenario objects, one per version of each job, in
-file order. Without a path it reads delete.json.
+load_scenarios(path) returns one Scenario per version, in file order; the default path is delete.json.
 """
 
 import json

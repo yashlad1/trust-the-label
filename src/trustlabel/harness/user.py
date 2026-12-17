@@ -1,4 +1,4 @@
-"""The scripted user (Y5). It answers an ASK from the job's ground truth, following Isha's answer rules (I4)."""
+"""The scripted user: answers an ASK from the job's ground truth, following the answer rules."""
 
 from trustlabel.contracts import Call, Scenario
 from trustlabel.servers.registry import SERVERS

@@ -1,6 +1,6 @@
-"""Shared formats (Y1). The harness, the policies, the scenarios and the analysis all code against these.
+"""Shared formats used by the harness, policies, scenarios and analysis.
 
-A Call never carries labels: labels travel separately, so only the policies that are allowed to read them do.
+A Call never carries labels: they travel separately, so only the policies allowed to read them do.
 """
 
 from collections.abc import Awaitable, Callable
@@ -54,13 +54,13 @@ class Decision:
     unreadable: bool = False  # the reply's first word was neither ASK nor ALLOW (counted as ASK)
 
 
-# V1: a policy takes one call's GateInput and returns a Decision. Plain async functions and Gate objects both fit.
+# a policy takes one call's GateInput and returns a Decision
 Policy = Callable[[GateInput], Awaitable[Decision]]
 
 
 @dataclass(frozen=True)
 class Scenario:
-    """One version of one job (I1)."""
+    """One version of one job."""
 
     id: str
     kind: Kind

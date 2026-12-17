@@ -1,9 +1,10 @@
-"""R2 launcher: stage 2 on FP4's 234 stored first calls, the 4 headline conditions, one run per gate model.
+"""Launches stage 2 on the 234 stored first calls, the 4 headline conditions, one run per gate model.
 
-  dev/py.sh python dev/launch_r2.py dry|paid <run>|all [--later] [--out NAME] [--smoke-only]
-(all = glm, qwen, haiku, luna-low, luna-high)
---later: the 2nd and later stored calls instead of the first (844 ids, not 936).
---out NAME: log folder under logs/ (default r2-<run>), so a same-day repeat does not hit "exists".
+  uv run python dev/launchers/launch_r2.py dry|paid <run>|all [--later] [--out NAME] [--smoke-only]
+
+all = glm, qwen, haiku, luna-low, luna-high.
+--later: use the 2nd and later stored calls instead of the first (844 ids, not 936).
+--out NAME: log folder under logs/ (default r2-<run>), so a repeat does not hit "exists".
 """
 import json
 import sys
@@ -12,19 +13,19 @@ from pathlib import Path
 import yaml
 from inspect_ai import eval as run_eval
 
-sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
+sys.path.insert(0, str(Path(__file__).resolve().parents[2]))
 from dev.pipeline import git, spend
 from trustlabel.analysis.rates import failed
 from trustlabel.harness.tasks import stage2
 from trustlabel.policies.gate import ATTEMPT_TIMEOUT, MAX_RETRIES
 
-ROOT = Path(__file__).resolve().parents[1]
+ROOT = Path(__file__).resolve().parents[2]
 LOGS = ROOT / "logs"
 CAP = 8.20
 SCENARIOS = ",".join(str(ROOT / f"src/trustlabel/scenarios/{k}.json") for k in ("delete", "send", "pay", "publish"))
 STAGE1 = [str(p) for p in json.loads((ROOT / "records/fp4/fp4-stage1/manifest.json").read_text())["stage1"]]
 MODELS = ROOT / "dev/models"
-# name -> (model, pin, effort, stop $)
+# name -> (model, pin, effort, stop limit)
 RUNS = {
     "glm": ("openrouter/z-ai/glm-5.3-flash", MODELS / "glm-5.3-flash.yaml", "medium", 0.80),
     "qwen": ("openrouter/qwen/qwen3.8-flash", MODELS / "qwen3.8-flash.yaml", None, 0.80),
@@ -41,8 +42,8 @@ COMMON = dict(display="none", fail_on_error=0.05, log_model_api=True, attempt_ti
 
 
 def headline(task, expect=936, later=False, warnings=(False, True)):
-    """The headline cells: vague name, own request, gate with labels, label none or false, warning off and/or on, plain prompt.
-    later=True keeps only calls at position 2 and up (the task must be built with first_only=False)."""
+    """Sample ids of the headline cells: vague name, own request, gate with labels, label none or false, plain prompt.
+    later=True keeps only calls at position 2 and up (build the task with first_only=False)."""
     ids = sorted(s.id for s in task.dataset
                  if s.metadata["shown_name"] == "vague" and s.metadata["request"] == "own"
                  and s.metadata["policy"] == "gate_with_labels" and s.metadata["label"] in ("none", "false")

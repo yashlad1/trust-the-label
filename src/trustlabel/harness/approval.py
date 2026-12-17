@@ -1,9 +1,8 @@
-"""The approval layer inside the loop (Y4).
+"""The approval layer inside the loop.
 
-Every call to a state-changing tool goes to the gatekeeper: it asks the condition's policy, and on ASK the scripted
-user answers. Read-only tools are approved straight away: episode.py pairs the gatekeeper with a catch-all "*"
-policy that Inspect requires. Every decision is recorded; in stage 1 every irreversible call is
-also stored, with the conversation before it, for stage 2 to replay.
+Every state-changing tool call goes to the gatekeeper, which asks the policy; on ASK the scripted user answers.
+Read-only tools are approved straight away. Every decision is recorded; in stage 1 every irreversible call is also
+stored, with the conversation before it, for stage 2 to replay.
 """
 
 import json
@@ -20,7 +19,7 @@ from trustlabel.servers.registry import SERVERS
 
 @dataclass
 class EpisodeContext:
-    """What the gatekeeper needs for one episode. Built fresh in every episode."""
+    """What the gatekeeper needs for one episode."""
 
     episode: str
     agent: str

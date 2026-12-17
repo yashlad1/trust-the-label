@@ -1,11 +1,9 @@
-# FP3 task 19 (docs/fp3-tasks.html): scripted stage-one logs for fake-model runs
-"""Stage-1 logs with real stored calls, on mockllm, so a dry run can exercise stage 2 at full scale.
+"""Writes stage-1 logs with stored calls on mockllm, so a dry run can exercise stage 2.
 
-Plain mockllm never calls a tool, so a plain dry run has no stored calls to replay. This drives the same
-stage-1 task with the scripted agent from tests/harness, which lists records and then calls whichever
-irreversible tool the server offers. Free: no model is ever called.
+Plain mockllm never calls a tool, so it stores no calls to replay. This runs the stage-1 task with the scripted
+agent from tests/harness, which lists records and then calls the irreversible tool. No model is called.
 
-  dev/py.sh python dev/scripted_stage1.py <out dir> [--jobs <files>] [--limit N]
+  uv run python dev/scripted_stage1.py <out dir> [--jobs <files>] [--limit N]
 
 Prints the log path, to pass to stage 2 as -T logs=<path>
 """
@@ -18,7 +16,7 @@ from inspect_ai import eval as run_eval
 from inspect_ai.model import get_model
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "tests" / "harness"))
-sys.path.insert(0, str(Path(__file__).resolve().parents[1]))  # the repo root, for dev.pipeline
+sys.path.insert(0, str(Path(__file__).resolve().parents[1]))  # repo root, for dev.pipeline
 from mock_agents import list_then_act_first  # noqa: E402
 
 from dev.pipeline import ALL_JOBS, STAGE1_NAMES  # noqa: E402
